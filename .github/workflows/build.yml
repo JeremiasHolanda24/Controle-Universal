@@ -22,30 +22,8 @@ jobs:
         with:
           gradle-version: '8.5'
 
-      - name: Garantir AndroidManifest Correto
-        run: |
-          mkdir -p app/src/main
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.VIBRATE" />
-              <application
-                  android:allowBackup="true"
-                  android:label="Controle Philco"
-                  android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:screenOrientation="portrait">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
-          EOF
+      - name: Gerar Manifest Blindado
+        run: python3 -c 'import os; os.makedirs("app/src/main", exist_ok=True); a="android\x3a"; open("app/src/main/AndroidManifest.xml","w").write(f"<manifest xmlns{a}android=\"http://android.com\"><uses-permission {a}name=\"android.permission.INTERNET\"/><uses-permission {a}name=\"android.permission.VIBRATE\"/><application {a}label=\"Controle Philco\" {a}theme=\"@android\x3astyle/Theme.NoTitleBar.Fullscreen\"><activity {a}name=\".MainActivity\" {a}exported=\"true\" {a}screenOrientation=\"portrait\"><intent-filter><action {a}name=\"android.intent.action.MAIN\"/><category {a}name=\"android.intent.category.LAUNCHER\"/></intent-filter></activity></application></manifest>")'
 
       - name: Compilar APK
         run: gradle assembleDebug --no-daemon --stacktrace
