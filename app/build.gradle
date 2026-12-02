@@ -19,7 +19,3 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
-
-dependencies {
-    implementation 'com.github.vidstige:jadb:v1.2.1'
-}
