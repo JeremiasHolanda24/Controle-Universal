@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Controle Philco</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100dvh;width:100vw;background:#121212;color:#fff;font-family:sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;justify-content:space-between;padding:8px 12px;gap:6px}
+.config{display:flex;gap:6px;width:100%;height:36px;flex-shrink:0}
+input{flex:1;padding:0 10px;border-radius:8px;border:1px solid #333;background:#1e1e1e;color:#fff;text-align:center;font-size:14px}
+.controle{flex:1;background:#1a1a1a;width:100%;padding:10px 12px;border-radius:24px;box-shadow:0 8px 20px #000;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:0}
+button{border:none;background:#2a2a2a;color:#e0e0e0;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center}
+button:active{transform:scale(.94);background:#444}
+.row-top{display:flex;justify-content:space-between;align-items:center;height:38px;flex-shrink:0}
+.btn-c{width:44px;height:38px;border-radius:19px;font-size:18px}
+.pow{background:#d32f2f;color:#fff}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:2.2;min-height:0}
+.btn-n{height:100%;border-radius:10px;font-size:17px}
+.nav{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:center;flex:2.6;min-height:0;margin:2px 0}
+.nav-corners{display:flex;justify-content:space-between;width:100%;z-index:2}
+.btn-s{width:44px;height:32px;border-radius:16px;font-size:12px}
+.dpad{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:96%;aspect-ratio:1/1;background:#242424;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.db{position:absolute;background:transparent;width:34%;height:34%;font-size:16px}
+.up{top:0;left:33%}.dn{bottom:0;left:33%}.lt{left:0;top:33%}.rt{right:0;top:33%}
+.ok{width:38%;height:38%;border-radius:50%;background:#323232;z-index:2;font-size:14px}
+.apps{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1.1;min-height:0}
+.ba{height:100%;border-radius:8px;font-size:13px;font-weight:800}
+.nf{background:#fff;color:#e50914}.yt{background:#fff;color:#222}.gl{background:#ff4b2b;color:#fff}.pr{background:#00a8e1;color:#fff}
+.rockers{display:grid;grid-template-columns:64px 1fr 64px;gap:10px;align-items:center;flex:1.5;min-height:0}
+.pill{background:#2a2a2a;border-radius:18px;height:100%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:2px 0}
+.pill button{background:transparent;width:100%;flex:1;font-size:20px}
+.pill span{font-size:11px;color:#999}
+.mid{display:flex;flex-direction:column;justify-content:space-around;align-items:center;height:100%}
+.mid .btn-s{width:54px;height:36px}
+.media{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;flex:1.4;min-height:0}
+.bm{height:100%;border-radius:7px;font-size:11px}
+.colors{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;height:28px;flex-shrink:0}
+.bc{height:100%;border-radius:14px}
+.status{font-size:11px;color:#888;text-align:center;height:14px;flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="config"><input type="text" id="tvIp" placeholder="IP da TV Philco"></div>
+<div class="controle">
+<div class="row-top"><button class="btn-c pow" onclick="env('POWER')">⏻</button><button class="btn-c" onclick="env('MUTE')">🔇</button></div>
+<div class="numpad">
+<button class="btn-n" onclick="env('1')">1</button><button class="btn-n" onclick="env('2')">2</button><button class="btn-n" onclick="env('3')">3</button>
+<button class="btn-n" onclick="env('4')">4</button><button class="btn-n" onclick="env('5')">5</button><button class="btn-n" onclick="env('6')">6</button>
+<button class="btn-n" onclick="env('7')">7</button><button class="btn-n" onclick="env('8')">8</button><button class="btn-n" onclick="env('9')">9</button>
+<button class="btn-n" onclick="env('GOOGLE')">G</button><button class="btn-n" onclick="env('0')">0</button><button class="btn-n" onclick="env('DOT')">•</button>
+</div>
+<div class="nav">
+<div class="nav-corners"><button class="btn-s" onclick="env('SETTINGS')">⚙</button><button class="btn-s" onclick="env('EXIT')">EXIT</button></div>
+<div class="dpad">
+<button class="db up" onclick="env('UP')">▲</button><button class="db lt" onclick="env('LEFT')">◄</button>
+<button class="ok" onclick="env('OK')">OK</button>
+<button class="db rt" onclick="env('RIGHT')">►</button><button class="db dn" onclick="env('DOWN')">▼</button>
+</div>
+<div class="nav-corners"><button class="btn-s" onclick="env('BACK')">←</button><button class="btn-s" onclick="env('HOME')">⌂</button></div>
+</div>
+<div class="apps">
+<button class="ba nf" onclick="env('NETFLIX')">NETFLIX</button><button class="ba yt" onclick="env('YOUTUBE')">▶ YouTube</button>
+<button class="ba gl" onclick="env('GLOBOPLAY')">globoplay</button><button class="ba pr" onclick="env('PRIME')">prime video</button>
+</div>
+<div class="rockers">
+<div class="pill"><button onclick="env('VOL_UP')">+</button><span>VOL</span><button onclick="env('VOL_DOWN')">−</button></div>
+<div class="mid"><button class="btn-s" onclick="env('SEARCH')">🔍</button><button class="btn-s" onclick="env('SOURCE')">📺</button></div>
+<div class="pill"><button onclick="env('CH_UP')">▲</button><span>P</span><button onclick="env('CH_DOWN')">▼</button></div>
+</div>
+<div class="media">
+<button class="bm" onclick="env('INFO')">INFO</button><button class="bm" onclick="env('USB')">USB</button><button class="bm" onclick="env('MTS')">MTS</button><button class="bm" onclick="env('CC')">CC</button>
+<button class="bm" onclick="env('PLAY')">▶</button><button class="bm" onclick="env('PAUSE')">❚❚</button><button class="bm" onclick="env('STOP')">■</button><button class="bm" style="color:#ff5252" onclick="env('REC')">●</button>
+<button class="bm" onclick="env('REW')">◀◀</button><button class="bm" onclick="env('PREV')">|◀◀</button><button class="bm" onclick="env('NEXT')">▶▶|</button><button class="bm" onclick="env('FF')">▶▶</button>
+</div>
+<div class="colors">
+<button class="bc" style="background:#d32f2f" onclick="env('RED')"></button><button class="bc" style="background:#388e3c" onclick="env('GREEN')"></button>
+<button class="bc" style="background:#fbc02d" onclick="env('YELLOW')"></button><button class="bc" style="background:#1976d2" onclick="env('BLUE')"></button>
+</div>
+</div>
+<div class="status" id="st">Pronto (Modo APK)</div>
+<script>
+const ipIn=document.getElementById('tvIp');
+ipIn.value=localStorage.getItem('tv_ip')||'192.168.18.9';
+ipIn.oninput=()=>localStorage.setItem('tv_ip',ipIn.value.trim());
+
+const MAP={
+POWER:'26',MUTE:'164','1':'8','2':'9','3':'10','4':'11','5':'12','6':'13','7':'14','8':'15','9':'16','0':'7',
+GOOGLE:'219',DOT:'56',SETTINGS:'176',EXIT:'4',UP:'19',DOWN:'20',LEFT:'21',RIGHT:'22',OK:'23',BACK:'4',HOME:'3',
+VOL_UP:'24',VOL_DOWN:'25',SEARCH:'84',SOURCE:'178',CH_UP:'166',CH_DOWN:'167',INFO:'165',PLAY:'126',PAUSE:'127',
+STOP:'86',REW:'89',PREV:'88',NEXT:'87',FF:'90',RED:'183',GREEN:'184',YELLOW:'185',BLUE:'186'
+};
+const APPS={
+NETFLIX:'com.netflix.ninja',YOUTUBE:'com.google.android.youtube.tv',
+PRIME:'com.amazon.amazonvideo.livingroom',GLOBOPLAY:'com.globo.globotv'
+};
+
+function env(c){
+const ip=ipIn.value.trim(),st=document.getElementById('st');
+if(navigator.vibrate)navigator.vibrate(30);
+if(!ip){st.innerText="Digite o IP da TV";return;}
+let shellCmd = APPS[c] ? `monkey -p ${APPS[c]} 1` : `input keyevent ${MAP[c]}`;
+st.innerText="Enviando: "+c;
+if(window.AppPhilco){
+window.AppPhilco.enviar(ip, shellCmd);
+}else{
+st.innerText="Erro: Interface nativa ausente";
+}
+}
+</script>
+</body>
+</html>
