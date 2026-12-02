@@ -20,11 +20,13 @@ jobs:
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Gerar Wrapper e Compilar APK
-        run: |
-          gradle wrapper --gradle-version 8.5
-          chmod +x gradlew
-          ./gradlew assembleDebug
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+
+      - name: Compilar APK
+        run: gradle assembleDebug
 
       - name: Enviar APK para Download
         uses: actions/upload-artifact@v4
