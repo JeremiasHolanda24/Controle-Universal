@@ -9,11 +9,17 @@ import android.webkit.WebView;
 import dadb.AdbKeyPair;
 import dadb.Dadb;
 import java.io.File;
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private Dadb dadb = null;
     private String lastIp = "";
     private WebView webView;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -35,9 +41,10 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void enviar(String ip, String comando) {
-                new Thread(() -> {
+                executor.execute(() -> {
                     try {
                         if (dadb == null || !ip.equals(lastIp)) {
+                            fecharConexao();
                             atualizarStatus("Conectando em " + ip + "... (Olhe a TV)");
                             File priv = new File(getFilesDir(), "adbkey");
                             File pub = new File(getFilesDir(), "adbkey.pub");
@@ -45,25 +52,48 @@ public class MainActivity extends Activity {
                                 AdbKeyPair.Companion.generate(priv, pub);
                             }
                             AdbKeyPair keyPair = AdbKeyPair.Companion.read(priv, pub);
-                            dadb = Dadb.Companion.create(ip, 5555, keyPair);
+                            dadb = Dadb.Companion.create(ip, 5555, keyPair, 3000, 3000);
                             lastIp = ip;
                         }
                         dadb.shell(comando);
                         atualizarStatus("OK: " + comando);
+                    } catch (ConnectException | SocketTimeoutException e) {
+                        fecharConexao();
+                        atualizarStatus("TV inacessível ou em standby (ligue pelo controle físico)");
                     } catch (Exception e) {
-                        dadb = null;
-                        String msg = e.getMessage() != null ? e.getMessage() : e.toString();
+                        fecharConexao();
+                        String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
                         atualizarStatus("Erro: " + msg);
                     }
-                }).start();
+                });
             }
         }, "AppPhilco");
 
         webView.loadUrl("file:///android_asset/index.html");
     }
 
+    private void fecharConexao() {
+        if (dadb != null) {
+            try {
+                dadb.close();
+            } catch (Exception ignored) {}
+            dadb = null;
+        }
+    }
+
     private void atualizarStatus(String texto) {
-        String seguro = texto.replace("'", "\\'").replace("\n", " ");
-        runOnUiThread(() -> webView.evaluateJavascript("document.getElementById('st').innerText='" + seguro + "';", null));
+        String jsonSafe = JSONObject.quote(texto);
+        runOnUiThread(() -> {
+            if (webView != null) {
+                webView.evaluateJavascript("document.getElementById('st').innerText=" + jsonSafe + ";", null);
+            }
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        executor.shutdownNow();
+        fecharConexao();
+        super.onDestroy();
     }
 }
