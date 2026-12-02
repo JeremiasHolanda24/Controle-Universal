@@ -38,7 +38,7 @@ button:active{transform:scale(.94);background:#444}
 .bm{height:100%;border-radius:7px;font-size:11px}
 .colors{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;height:28px;flex-shrink:0}
 .bc{height:100%;border-radius:14px}
-.status{font-size:11px;color:#888;text-align:center;height:14px;flex-shrink:0}
+.status{font-size:11px;color:#888;text-align:center;height:14px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -87,9 +87,9 @@ ipIn.oninput=()=>localStorage.setItem('tv_ip',ipIn.value.trim());
 
 const MAP={
 POWER:'26',MUTE:'164','1':'8','2':'9','3':'10','4':'11','5':'12','6':'13','7':'14','8':'15','9':'16','0':'7',
-GOOGLE:'219',DOT:'56',SETTINGS:'176',EXIT:'4',UP:'19',DOWN:'20',LEFT:'21',RIGHT:'22',OK:'23',BACK:'4',HOME:'3',
-VOL_UP:'24',VOL_DOWN:'25',SEARCH:'84',SOURCE:'178',CH_UP:'166',CH_DOWN:'167',INFO:'165',PLAY:'126',PAUSE:'127',
-STOP:'86',REW:'89',PREV:'88',NEXT:'87',FF:'90',RED:'183',GREEN:'184',YELLOW:'185',BLUE:'186'
+GOOGLE:'219',DOT:'56',SETTINGS:'176',EXIT:'111',UP:'19',DOWN:'20',LEFT:'21',RIGHT:'22',OK:'23',BACK:'4',HOME:'3',
+VOL_UP:'24',VOL_DOWN:'25',SEARCH:'84',SOURCE:'178',CH_UP:'166',CH_DOWN:'167',INFO:'165',USB:'178',MTS:'222',CC:'175',
+PLAY:'126',PAUSE:'127',STOP:'86',REC:'130',REW:'89',PREV:'88',NEXT:'87',FF:'90',RED:'183',GREEN:'184',YELLOW:'185',BLUE:'186'
 };
 const APPS={
 NETFLIX:'com.netflix.ninja',YOUTUBE:'com.google.android.youtube.tv',
@@ -100,7 +100,18 @@ function env(c){
 const ip=ipIn.value.trim(),st=document.getElementById('st');
 if(navigator.vibrate)navigator.vibrate(30);
 if(!ip){st.innerText="Digite o IP da TV";return;}
-let shellCmd = APPS[c] ? `monkey -p ${APPS[c]} 1` : `input keyevent ${MAP[c]}`;
+
+let shellCmd="";
+if(APPS[c]){
+const pkg=APPS[c];
+shellCmd=`am start -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p ${pkg} || monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`;
+}else if(MAP[c]){
+shellCmd=`input keyevent ${MAP[c]}`;
+}else{
+st.innerText="Tecla sem código: "+c;
+return;
+}
+
 st.innerText="Enviando: "+c;
 if(window.AppPhilco){
 window.AppPhilco.enviar(ip, shellCmd);
