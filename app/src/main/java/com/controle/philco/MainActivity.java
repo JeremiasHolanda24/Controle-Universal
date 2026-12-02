@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
                                 AdbKeyPair.Companion.generate(priv, pub);
                             }
                             AdbKeyPair keyPair = AdbKeyPair.Companion.read(priv, pub);
-                            dadb = Dadb.Companion.create(ip, 5555, keyPair, 3000, 3000);
+                            dadb = Dadb.Companion.create(ip, 5555, keyPair);
                             lastIp = ip;
                         }
                         dadb.shell(comando);
