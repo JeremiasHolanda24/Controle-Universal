@@ -383,10 +383,10 @@ function renderApps(){
   });
 }
 function appCmd(i){return appCmdOf(apps[i])}
+// "APP:<pacote>": o Java abre o app e tenta alternativas se a primeira falhar
 function appCmdOf(a){
   if(!a||!PKG_RE.test(a.pkg||''))return null;
-  return 'am start -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p '+a.pkg+
-         ' || monkey -p '+a.pkg+' -c android.intent.category.LAUNCHER 1';
+  return 'APP:'+a.pkg;
 }
 
 /* ---------------------------------------------------------------- status */
@@ -501,7 +501,7 @@ window.onBack=function(){
 };
 
 /* ---------------------------------------------------------------- envio de teclas */
-let lastLabel='';
+let lastLabel='', testIdx=-1;
 function env(k){
   if(navigator.vibrate)navigator.vibrate(12);
   let cmd;
@@ -511,7 +511,18 @@ function env(k){
   if(!cmd){setStatus('Tecla sem comando: '+k);return}
   window.AppPhilco.enviar(curIp,cmd);
 }
-window.onSent=function(){setStatus('Enviado: '+lastLabel)};
+window.onSent=function(){
+  setStatus('Enviado: '+lastLabel);
+  if(sheetEl.classList.contains('on')&&testIdx>=0){
+    const n=$('note'+testIdx); if(n){n.style.color='var(--ok)';n.textContent='O app abriu na TV. Se estiver certo, toque em Salvar.'}
+  }
+};
+window.onAppFail=function(msg){
+  setStatus('Erro: '+msg);
+  if(sheetEl.classList.contains('on')&&testIdx>=0){
+    const n=$('note'+testIdx); if(n){n.style.color='var(--err)';n.textContent=msg}
+  }
+};
 
 /* toque dispara na hora (sem esperar o click) e repete ao segurar */
 let holdT=null,repT=null,cur=null;
@@ -608,7 +619,7 @@ $('slots').addEventListener('focusin',e=>{
 });
 function openSheet(){
   draft=apps.map(a=>Object.assign({},a));
-  justCustom=-1;
+  justCustom=-1; testIdx=-1;
   renderSheet(); sheetEl.classList.add('on');
 }
 function closeSheet(){
@@ -641,9 +652,10 @@ $('slots').addEventListener('click',e=>{
   const cmd=appCmdOf(draft[i]);
   if(!cmd){err.textContent='Pacote inválido. Use letras, números e pontos, como com.exemplo.app';return}
   if(!window.AppPhilco||!curIp){err.textContent='Conecte-se a uma TV antes de testar.';return}
-  lastLabel=draft[i].label||'app';
+  lastLabel=draft[i].label||'app'; testIdx=i;
   window.AppPhilco.enviar(curIp,cmd);
-  note.textContent='Comando enviado. Veja se o app abriu na TV. Se não abriu, confira o pacote e se o app está instalado nela.';
+  note.style.color='var(--dim)';
+  note.textContent='Abrindo na TV...';
 });
 sheetEl.addEventListener('click',e=>{if(e.target===sheetEl)closeSheet()});
 

@@ -12,6 +12,7 @@ import java.io.File;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.util.regex.Pattern;
 import java.util.concurrent.LinkedBlockingQueue;
 import org.json.JSONObject;
 
@@ -30,6 +31,8 @@ public class MainActivity extends Activity {
     private static final int TIMEOUT_REDE_MS = 2500;
     private static final int MAX_JUNTAR = 24;
     private static final String TECLA = "input keyevent ";
+    private static final String APP = "APP:";   // "APP:<pacote>" = abrir um app
+    private static final Pattern PACOTE = Pattern.compile("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$");
 
     private static final int CONECTAR = 0;
     private static final int ENVIAR = 1;
@@ -109,8 +112,12 @@ public class MainActivity extends Activity {
                 if (t.tipo == CONECTAR) {
                     conectarETestar(t.ip);
                 } else {
-                    enviar(t.ip, juntarTeclas(t));
-                    js("window.onSent&&window.onSent()");
+                    String erro = enviar(t.ip, juntarTeclas(t));
+                    if (erro == null) {
+                        js("window.onSent&&window.onSent()");
+                    } else {
+                        js("window.onAppFail&&window.onAppFail(" + JSONObject.quote(erro) + ")");
+                    }
                 }
             } catch (TvInacessivelException e) {
                 descartarEnvios();
@@ -164,18 +171,64 @@ public class MainActivity extends Activity {
         js("window.onConn&&window.onConn(true," + JSONObject.quote(ip) + ",'')");
     }
 
-    private void enviar(String ip, String comando) throws Exception {
+    /** Devolve null se deu certo, ou a mensagem de erro (só para abrir apps). */
+    private String enviar(String ip, String comando) throws Exception {
         try {
-            garantirConexao(ip);
-            dadb.shell(comando);
+            return executar(ip, comando);
         } catch (TvInacessivelException e) {
             throw e;
         } catch (Exception e) {
             // conexão velha/caída: reconecta e tenta uma vez
             fecharConexao();
-            garantirConexao(ip);
-            dadb.shell(comando);
+            return executar(ip, comando);
         }
+    }
+
+    private String executar(String ip, String comando) throws Exception {
+        garantirConexao(ip);
+        if (comando.startsWith(APP)) {
+            return abrirApp(comando.substring(APP.length()));
+        }
+        dadb.shell(comando);
+        return null;
+    }
+
+    private String saida(String comando) throws Exception {
+        return dadb.shell(comando).getAllOutput();
+    }
+
+    /** O "am start" imprime o erro mas costuma sair com código 0, então olhamos o texto. */
+    private static boolean falhou(String saida) {
+        return saida.contains("Error") || saida.contains("unable to resolve")
+            || saida.contains("No activities found") || saida.contains("Exception")
+            || saida.contains("does not exist") || saida.contains("not found");
+    }
+
+    /**
+     * Abre um app pelo pacote. Tenta, do mais rápido para o mais compatível:
+     * 1) tela inicial de Android TV (LEANBACK); 2) tela inicial comum (LAUNCHER); 3) monkey.
+     * Se nada abrir, descobre o motivo (não instalado ou sem tela inicial).
+     */
+    private String abrirApp(String pacote) throws Exception {
+        if (!PACOTE.matcher(pacote).matches()) {
+            return "Pacote inválido: " + pacote;
+        }
+        String main = "am start -a android.intent.action.MAIN -c android.intent.category.";
+        if (!falhou(saida(main + "LEANBACK_LAUNCHER -p " + pacote))) {
+            return null;
+        }
+        if (!falhou(saida(main + "LAUNCHER -p " + pacote))) {
+            return null;
+        }
+        if (!falhou(saida("monkey -p " + pacote
+                + " -c android.intent.category.LAUNCHER -c android.intent.category.LEANBACK_LAUNCHER 1"))) {
+            return null;
+        }
+        String lista = saida("pm list packages " + pacote);
+        if (lista.contains("package:" + pacote)) {
+            return "O app " + pacote + " está na TV, mas não tem uma tela inicial que possa ser aberta por aqui.";
+        }
+        return "O app " + pacote + " não está instalado na TV. Confira o pacote (a versão da TV pode ser outra).";
     }
 
     private void garantirConexao(String ip) throws Exception {
