@@ -13,5 +13,5 @@ dependencyResolutionManagement {
         maven { url 'https://jitpack.io' }
     }
 }
-rootProject.name = "ControlePhilco"
+rootProject.name = "Controle_TV_Wi-Fi"
 include ':app'

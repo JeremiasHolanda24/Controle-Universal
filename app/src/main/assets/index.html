@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0e0f12">
-<title>Controle Philco</title>
+<title>Controle_TV_Wi-Fi</title>
 <style>
 :root{
   --bg:#0e0f12;--shell:#17181c;--key:#262830;--key-hi:#32343e;--key-on:#454858;
-  --text:#e8e9ee;--dim:#8b8e9a;--red:#e53935;--ok:#43d17a;--err:#ff6b6b;--busy:#f5b83d;
+  --text:#e8e9ee;--dim:#8b8e9a;--red:#e53935;--ok:#43d17a;--err:#ff6b6b;--busy:#f5b83d;--acc:#4f8cff;
   --u:15px; /* unidade base: o JS ajusta conforme o tamanho da tela */
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -20,56 +20,91 @@ body{
   padding:calc(.5rem + env(safe-area-inset-top)) calc(.9rem + env(safe-area-inset-right)) calc(.5rem + env(safe-area-inset-bottom)) calc(.9rem + env(safe-area-inset-left));
   display:flex;justify-content:center;
 }
-.remote{width:100%;max-width:27rem;display:flex;flex-direction:column;gap:.6rem;
-  background:var(--shell);border-radius:1.6rem;padding:.8rem .8rem .6rem;box-shadow:0 .6rem 1.6rem #000a, inset 0 1px 0 #ffffff0d;align-self:stretch;min-height:100%}
-.remote>*{flex:none}
+.screen{display:none;width:100%;max-width:27rem}
+.screen.on{display:block}
 
 button{font:inherit;color:var(--text);background:var(--key);border:0;border-radius:.8rem;
   display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;
-  transition:background .08s,transform .08s;font-weight:700;letter-spacing:.01em}
+  transition:background .06s,transform .06s;font-weight:700;letter-spacing:.01em}
 button.on{background:var(--key-on);transform:scale(.94)}
 .i{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .i.f{fill:currentColor;stroke:none}
-
-/* IP da TV */
-.config{display:flex;align-items:center;gap:.5rem;height:2.5rem;background:var(--bg);border-radius:.8rem;padding:0 .8rem}
 .dot{width:.6rem;height:.6rem;border-radius:50%;background:var(--dim);flex-shrink:0;transition:background .2s}
 .dot.ok{background:var(--ok)}.dot.err{background:var(--err)}.dot.busy{background:var(--busy)}
-.config label{font-size:.75rem;color:var(--dim);font-weight:700}
-input{flex:1;min-width:0;height:100%;background:transparent;border:0;outline:0;color:var(--text);font:inherit;font-size:1rem;text-align:right;-webkit-user-select:text;user-select:text}
-input::placeholder{color:var(--dim)}
 
-/* topo */
-.top{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem;height:3rem}
-.top button{border-radius:50%;width:100%;max-width:3rem;height:100%;justify-self:center}
+/* ============ TELA INICIAL ============ */
+.home{align-self:flex-start;padding-bottom:1rem}
+.brand{display:flex;align-items:center;gap:.8rem;padding:.8rem .2rem 1rem}
+.logo{width:3rem;height:3rem;border-radius:1rem;background:linear-gradient(145deg,#4f8cff,#7a5cff);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo .i{width:1.7rem;height:1.7rem;color:#fff}
+.brand h1{font-size:1.25rem;line-height:1.15}
+.brand p{font-size:.78rem;color:var(--dim);margin-top:.15rem}
+.card{background:var(--shell);border-radius:1.2rem;padding:1rem;margin-bottom:.8rem;box-shadow:inset 0 1px 0 #ffffff0d}
+.card h2,.card label{display:block;font-size:.8rem;color:var(--dim);font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:.6rem}
+.ipRow{display:flex;gap:.6rem}
+.ipRow input{flex:1;min-width:0;height:3.2rem;color:var(--text);background:var(--bg);border:1.5px solid transparent;border-radius:.9rem;padding:0 .9rem;font-size:1.15rem;text-align:left;outline:0}
+.ipRow input:focus{border-color:var(--acc)}
+.primary{background:var(--acc);color:#fff;padding:0 1.1rem;height:3.2rem;font-size:1rem;border-radius:.9rem}
+.primary.on{background:#3a70d6}
+.primary[disabled]{opacity:.55}
+.hstatus{display:flex;align-items:center;gap:.5rem;margin-top:.7rem;font-size:.82rem;color:var(--dim);min-height:1.2rem}
+.hstatus span:last-child{flex:1}
+#hist{list-style:none;display:flex;flex-direction:column;gap:.45rem}
+#hist li{display:flex;gap:.4rem}
+.hitem{flex:1;min-width:0;justify-content:space-between;padding:0 .9rem;height:2.9rem;background:var(--key);border-radius:.8rem;font-weight:600}
+.hitem .hip{font-size:1.02rem}
+.hitem .hdate{font-size:.72rem;color:var(--dim);font-weight:500}
+.hdel{width:2.9rem;height:2.9rem;flex-shrink:0;color:var(--dim)}
+.empty{font-size:.88rem;color:var(--dim)}
+.tut summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:.8rem;color:var(--dim);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.tut summary::-webkit-details-marker{display:none}
+.tut summary::after{content:"";width:.55rem;height:.55rem;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);transition:transform .15s;margin-right:.2rem}
+.tut[open] summary::after{transform:rotate(-135deg)}
+.tut ol{margin:.9rem 0 0 1.25rem;display:flex;flex-direction:column;gap:.75rem;font-size:.92rem;line-height:1.4}
+.tut li::marker{color:var(--acc);font-weight:800}
+.tut b{color:#fff}
+.tut .tip{margin-top:.9rem;font-size:.82rem;line-height:1.4;color:var(--dim);background:var(--bg);border-radius:.8rem;padding:.7rem .8rem}
+
+/* ============ CONTROLE ============ */
+.remote{gap:.6rem;background:var(--shell);border-radius:1.6rem;padding:.8rem .8rem .6rem;box-shadow:0 .6rem 1.6rem #000a, inset 0 1px 0 #ffffff0d;align-self:stretch;min-height:100%}
+.remote.on{display:flex;flex-direction:column}
+.remote>*{flex:none}
+
+.config{display:flex;align-items:center;gap:.5rem;height:2.5rem;background:var(--bg);border-radius:.8rem;padding:0 .3rem 0 .8rem}
+.config .ipTxt{flex:1;min-width:0;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.config .swap{height:1.9rem;padding:0 .7rem;border-radius:.6rem;font-size:.75rem;gap:.35rem;background:var(--key)}
+.config .swap .i{width:1rem;height:1rem}
+
+.top{display:grid;grid-template-columns:repeat(6,1fr);gap:.35rem;height:2.7rem}
+.top button{border-radius:50%;width:100%;max-width:2.7rem;height:100%;justify-self:center}
 .top .pow{background:var(--red);color:#fff}
 
-/* apps */
 .apps{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;height:2.6rem}
-.apps button{font-size:.62rem;font-weight:800;border-radius:.7rem;padding:0 .2rem;white-space:nowrap}
-.nf{background:#111;color:#e50914;box-shadow:inset 0 0 0 1.5px #e5091466}
-.yt{background:#fff;color:#c4302b}
-.gl{background:#ff4b2b;color:#fff}
-.pr{background:#00a8e1;color:#fff}
+.apps button{font-size:.62rem;font-weight:800;border-radius:.7rem;padding:0 .2rem;white-space:nowrap;overflow:hidden}
 
-/* navegação: VOL | D-pad | CH */
 .nav{display:grid;grid-template-columns:3.4rem minmax(0,1fr) 3.4rem;gap:.6rem;align-items:center;flex:1.3 1 12.5rem;min-height:12.5rem}
 .pill{height:100%;max-height:var(--dp,11.5rem);background:var(--key);border-radius:1.7rem;display:grid;grid-template-rows:1fr auto 1fr;align-items:center;justify-items:center;overflow:hidden}
 .pill button{background:transparent;width:100%;height:100%;border-radius:0}
 .pill button.on{background:var(--key-on);transform:none}
 .pill span{font-size:.65rem;font-weight:800;color:var(--dim);letter-spacing:.06em}
-.dpad{position:relative;width:var(--dp,12.2rem);height:var(--dp,12.2rem);max-width:100%;margin:0 auto;background:var(--key);border-radius:50%;box-shadow:inset 0 0 0 .35rem #1f2027}
-.dpad button{position:absolute;background:transparent;border-radius:50%;width:26%;height:26%}
-.dpad .up{top:3%;left:37%}.dpad .dn{bottom:3%;left:37%}.dpad .lt{left:3%;top:37%}.dpad .rt{right:3%;top:37%}
-.dpad .i{width:1.9rem;height:1.9rem}
-.dpad .ok{left:29%;top:29%;width:42%;height:42%;background:var(--key-hi);font-size:1.3rem;letter-spacing:.04em;box-shadow:0 0 0 .22rem #1f2027;z-index:2}
-.dpad button.on{background:var(--key-on);transform:scale(.92)}
 
-/* voltar / home / exit */
+/* D-pad: quatro fatias (cima/baixo/esquerda/direita) separadas pelas diagonais */
+.dpad{position:relative;width:var(--dp,12.2rem);height:var(--dp,12.2rem);max-width:100%;margin:0 auto;background:var(--key);border-radius:50%;box-shadow:inset 0 0 0 .35rem #1f2027}
+.dpad .w{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;background:transparent;padding:8%}
+.dpad .w.on{transform:none;background:var(--key-on)}
+.dpad .w.up{clip-path:polygon(50% 50%,0 0,100% 0);align-items:flex-start;justify-content:center}
+.dpad .w.dn{clip-path:polygon(50% 50%,0 100%,100% 100%);align-items:flex-end;justify-content:center}
+.dpad .w.lt{clip-path:polygon(50% 50%,0 0,0 100%);align-items:center;justify-content:flex-start}
+.dpad .w.rt{clip-path:polygon(50% 50%,100% 0,100% 100%);align-items:center;justify-content:flex-end}
+.dpad .w .i{width:1.9rem;height:1.9rem}
+.dpad .div{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.dpad .div line{stroke:#101115;stroke-width:1.6;stroke-linecap:round}
+.dpad .ok{position:absolute;left:29%;top:29%;width:42%;height:42%;border-radius:50%;background:var(--key-hi);font-size:1.3rem;letter-spacing:.04em;box-shadow:0 0 0 .22rem #1f2027;z-index:2}
+.dpad .ok.on{transform:scale(.94)}
+
 .keys3{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;height:2.5rem}
 .keys3 button{font-size:.8rem}
 
-/* abas */
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;height:2.2rem;background:var(--bg);border-radius:.8rem;padding:.2rem}
 .tabs button{background:transparent;color:var(--dim);border-radius:.6rem;font-size:.8rem}
 .tabs button.sel{background:var(--key-hi);color:var(--text)}
@@ -84,20 +119,42 @@ input::placeholder{color:var(--dim)}
 .cR{background:#d32f2f}.cG{background:#2e9e4a}.cY{background:#f2b705}.cB{background:#1e72d6}
 .panel .c{border-radius:.6rem}
 
-/* status */
-.status{display:flex;align-items:center;justify-content:center;gap:.4rem;height:1.2rem;font-size:.72rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{display:flex;align-items:center;justify-content:center;gap:.4rem;height:1.2rem;font-size:.72rem;color:var(--dim);white-space:nowrap;overflow:hidden}
 #st{overflow:hidden;text-overflow:ellipsis}
+
+/* ============ CONFIGURAR ATALHOS DE APPS ============ */
+.sheet{position:fixed;left:0;top:0;width:100%;height:100%;background:#000b;z-index:10;display:none;justify-content:center;align-items:flex-start;padding:calc(1rem + env(safe-area-inset-top)) .9rem 1rem}
+.sheet.on{display:flex}
+.sheet-card{width:100%;max-width:27rem;max-height:100%;overflow-y:auto;background:var(--shell);border-radius:1.4rem;padding:1.1rem;box-shadow:0 1rem 2rem #000c}
+.sheet-card h2{font-size:1.1rem;margin-bottom:.3rem}
+.sheet-card .hint{font-size:.82rem;color:var(--dim);line-height:1.4;margin-bottom:.9rem}
+.slot{background:var(--bg);border-radius:1rem;padding:.8rem;margin-bottom:.6rem}
+.slotHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:.55rem;font-size:.78rem;color:var(--dim);font-weight:700}
+.prev{display:inline-flex;align-items:center;justify-content:center;min-width:6rem;height:2rem;padding:0 .6rem;border-radius:.6rem;font-size:.68rem;font-weight:800;white-space:nowrap}
+.slot select,.slot input{width:100%;height:2.6rem;background:var(--key);color:var(--text);border:1.5px solid transparent;border-radius:.7rem;padding:0 .7rem;font:inherit;font-size:.95rem;outline:0;text-align:left}
+.slot input{margin-top:.45rem;-webkit-user-select:text;user-select:text}
+.slot input:focus,.slot select:focus{border-color:var(--acc)}
+.slot .custom{display:none}.slot .custom.on{display:block}
+.slot .err{font-size:.75rem;color:var(--err);margin-top:.35rem;min-height:0}
+.sheet-actions{display:flex;gap:.6rem;margin-top:.9rem}
+.sheet-actions button{flex:1;height:3rem;font-size:.95rem;border-radius:.9rem}
+.sheet-actions .primary{flex:1.4}
+.sheet-actions button{white-space:nowrap}
 </style>
 </head>
 <body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
+<symbol id="i-logo" viewBox="0 0 24 24"><path d="M8.2 6.9a5.4 5.4 0 0 1 7.6 0M5.9 4.5a8.6 8.6 0 0 1 12.2 0"/><rect x="8.6" y="10.6" width="6.8" height="10.4" rx="2.4"/><circle cx="12" cy="13.6" r=".6"/><circle cx="12" cy="17" r="1.4"/></symbol>
 <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8.5"/><path d="M6.6 6.8a8 8 0 1 0 10.8 0"/></symbol>
 <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></symbol>
-<symbol id="i-mute" viewBox="0 0 24 24"><path class="f" d="M4 9.5v5h3.5L13 19V5L7.5 9.5z" fill="currentColor" stroke="none"/><path d="M16.5 9.5l4.5 5M21 9.5l-4.5 5"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z" fill="currentColor" stroke="none"/><path d="M16.5 9.5l4.5 5M21 9.5l-4.5 5"/></symbol>
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+<symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><path d="M16.75 13.5v6.5M13.5 16.75H20"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M5 8h13M14 4l4 4-4 4M19 16H6M10 12l-4 4 4 4"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="M10 6l-6 6 6 6M4 12h16"/></symbol>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></symbol>
 <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
@@ -117,28 +174,64 @@ input::placeholder{color:var(--dim)}
 </defs>
 </svg>
 
-<main class="remote">
+<!-- ============ TELA INICIAL ============ -->
+<section id="home" class="screen home on">
+  <header class="brand">
+    <span class="logo"><svg class="i"><use href="#i-logo"/></svg></span>
+    <div>
+      <h1>Controle TV Wi-Fi</h1>
+      <p>Comande sua TV Android pelo Wi-Fi</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <label for="tvIp">IP da TV</label>
+    <div class="ipRow">
+      <input type="text" id="tvIp" placeholder="Ex.: 192.168.0.25" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="15">
+      <button class="primary" id="btnConn">Conectar</button>
+    </div>
+    <div class="hstatus"><span class="dot" id="hdot"></span><span id="hst">Digite o IP da TV para começar</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Histórico</h2>
+    <ul id="hist"></ul>
+    <p class="empty" id="histEmpty">Nenhuma TV conectada ainda. Depois da primeira conexão, o IP aparece aqui.</p>
+  </div>
+
+  <details class="card tut" id="tut">
+    <summary>Como conectar</summary>
+    <ol>
+      <li>Deixe o <b>celular e a TV na mesma rede Wi-Fi</b>.</li>
+      <li>Na TV, abra <b>Configurações → Preferências do dispositivo → Sobre</b> e toque 7 vezes em <b>Compilação</b> (ou "Versão do build"). Vai aparecer "Você agora é um desenvolvedor".</li>
+      <li>Volte e abra <b>Opções do desenvolvedor</b>. Ative a <b>Depuração USB</b> (em algumas TVs aparece como <b>Depuração ADB</b> ou <b>Depuração de rede</b>).</li>
+      <li>Descubra o IP da TV em <b>Configurações → Rede e Internet</b>, tocando no nome do seu Wi-Fi. Ele parece com <b>192.168.0.25</b>.</li>
+      <li>Digite o IP acima e toque em <b>Conectar</b>.</li>
+      <li>Na primeira vez, a TV mostra <b>"Permitir depuração USB?"</b>. Marque <b>"Sempre permitir"</b> e toque em <b>OK</b>.</li>
+    </ol>
+    <p class="tip">Se a TV entrar em standby, a conexão cai. Ligue pelo controle físico e toque no IP no histórico para reconectar. Os menus mudam um pouco entre modelos Philco.</p>
+  </details>
+</section>
+
+<!-- ============ CONTROLE ============ -->
+<main id="remote" class="screen remote">
 
   <div class="config">
     <span class="dot" id="dot"></span>
-    <label for="tvIp">TV</label>
-    <input type="text" id="tvIp" placeholder="IP da TV Philco" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="15">
+    <span class="ipTxt" id="ipTxt"></span>
+    <button class="swap" data-act="home" aria-label="Trocar de TV"><svg class="i"><use href="#i-swap"/></svg>Trocar</button>
   </div>
 
   <div class="top">
     <button class="pow" data-k="POWER" aria-label="Ligar/desligar"><svg class="i"><use href="#i-power"/></svg></button>
+    <button data-act="cfg" aria-label="Configurar atalhos de apps"><svg class="i"><use href="#i-apps"/></svg></button>
     <button data-k="SOURCE" aria-label="Fonte"><svg class="i"><use href="#i-tv"/></svg></button>
     <button data-k="SEARCH" aria-label="Buscar"><svg class="i"><use href="#i-search"/></svg></button>
     <button data-k="MUTE" aria-label="Mudo"><svg class="i"><use href="#i-mute"/></svg></button>
-    <button data-k="SETTINGS" aria-label="Configurações"><svg class="i"><use href="#i-sliders"/></svg></button>
+    <button data-k="SETTINGS" aria-label="Configurações da TV"><svg class="i"><use href="#i-sliders"/></svg></button>
   </div>
 
-  <div class="apps">
-    <button class="nf" data-k="NETFLIX">NETFLIX</button>
-    <button class="yt" data-k="YOUTUBE">YouTube</button>
-    <button class="gl" data-k="GLOBOPLAY">globoplay</button>
-    <button class="pr" data-k="PRIME">prime video</button>
-  </div>
+  <div class="apps" id="apps"></div>
 
   <div class="nav">
     <div class="pill">
@@ -147,11 +240,15 @@ input::placeholder{color:var(--dim)}
       <button data-k="VOL_DOWN" data-rep aria-label="Volume -"><svg class="i"><use href="#i-minus"/></svg></button>
     </div>
     <div class="dpad">
-      <button class="up" data-k="UP" data-rep aria-label="Cima"><svg class="i"><use href="#i-up"/></svg></button>
-      <button class="lt" data-k="LEFT" data-rep aria-label="Esquerda"><svg class="i"><use href="#i-left"/></svg></button>
+      <button class="w up" data-k="UP" data-rep aria-label="Cima"><svg class="i"><use href="#i-up"/></svg></button>
+      <button class="w lt" data-k="LEFT" data-rep aria-label="Esquerda"><svg class="i"><use href="#i-left"/></svg></button>
+      <button class="w rt" data-k="RIGHT" data-rep aria-label="Direita"><svg class="i"><use href="#i-right"/></svg></button>
+      <button class="w dn" data-k="DOWN" data-rep aria-label="Baixo"><svg class="i"><use href="#i-down"/></svg></button>
+      <svg class="div" viewBox="0 0 100 100" aria-hidden="true">
+        <line x1="64.9" y1="64.9" x2="85.4" y2="85.4"/><line x1="35.1" y1="64.9" x2="14.6" y2="85.4"/>
+        <line x1="64.9" y1="35.1" x2="85.4" y2="14.6"/><line x1="35.1" y1="35.1" x2="14.6" y2="14.6"/>
+      </svg>
       <button class="ok" data-k="OK">OK</button>
-      <button class="rt" data-k="RIGHT" data-rep aria-label="Direita"><svg class="i"><use href="#i-right"/></svg></button>
-      <button class="dn" data-k="DOWN" data-rep aria-label="Baixo"><svg class="i"><use href="#i-down"/></svg></button>
     </div>
     <div class="pill">
       <button data-k="CH_UP" data-rep aria-label="Canal +"><svg class="i"><use href="#i-up"/></svg></button>
@@ -192,86 +289,233 @@ input::placeholder{color:var(--dim)}
     <button class="c cY" data-k="YELLOW" aria-label="Amarelo"></button><button class="c cB" data-k="BLUE" aria-label="Azul"></button>
   </div>
 
-  <div class="status"><span id="st">Pronto (Modo APK)</span></div>
+  <div class="status"><span class="dot" id="dotst" style="display:none"></span><span id="st">Conectado</span></div>
 
 </main>
 
+<!-- ============ CONFIGURAR ATALHOS ============ -->
+<div id="sheet" class="sheet">
+  <div class="sheet-card">
+    <h2>Atalhos de apps</h2>
+    <p class="hint">Escolha qual app cada um dos 4 botões abre na TV. Para um app que não está na lista, use "Personalizado" e informe o nome do pacote.</p>
+    <div id="slots"></div>
+    <div class="sheet-actions">
+      <button id="btnReset">Padrão</button>
+      <button id="btnCancel">Cancelar</button>
+      <button class="primary" id="btnSave">Salvar</button>
+    </div>
+  </div>
+</div>
+
 <script>
-const ipIn=document.getElementById('tvIp');
-const stEl=document.getElementById('st');
-const dot=document.getElementById('dot');
+'use strict';
+const $=id=>document.getElementById(id);
+const homeEl=$('home'), remoteEl=$('remote'), sheetEl=$('sheet');
+const ipIn=$('tvIp'), btnConn=$('btnConn');
 
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 
-ipIn.value=lsGet('tv_ip')||'192.168.18.9';
-ipIn.addEventListener('input',()=>lsSet('tv_ip',ipIn.value.trim()));
-ipIn.addEventListener('focus',()=>setTimeout(()=>ipIn.select(),0));
-
+/* ---------------------------------------------------------------- teclas */
 const MAP={
 POWER:'26',MUTE:'164','1':'8','2':'9','3':'10','4':'11','5':'12','6':'13','7':'14','8':'15','9':'16','0':'7',
 GOOGLE:'219',DOT:'56',SETTINGS:'176',EXIT:'111',UP:'19',DOWN:'20',LEFT:'21',RIGHT:'22',OK:'23',BACK:'4',HOME:'3',
 VOL_UP:'24',VOL_DOWN:'25',SEARCH:'84',SOURCE:'178',CH_UP:'166',CH_DOWN:'167',INFO:'165',USB:'178',MTS:'222',CC:'175',
 PLAY:'126',PAUSE:'127',STOP:'86',REC:'130',REW:'89',PREV:'88',NEXT:'87',FF:'90',RED:'183',GREEN:'184',YELLOW:'185',BLUE:'186'
 };
-const APPS={
-NETFLIX:'com.netflix.ninja',YOUTUBE:'com.google.android.youtube.tv',
-PRIME:'com.amazon.amazonvideo.livingroom',GLOBOPLAY:'com.globo.globotv'
-};
+const CMD={};                       // comandos prontos (nada de montar string a cada toque)
+for(const k in MAP)CMD[k]='input keyevent '+MAP[k];
 
-function setStatus(t){stEl.innerText=t}
+/* ---------------------------------------------------------------- apps */
+const PRESETS=[
+ {id:'netflix',  label:'NETFLIX',     pkg:'com.netflix.ninja',                  bg:'#111111',fg:'#e50914',bd:'#e5091466'},
+ {id:'youtube',  label:'YouTube',     pkg:'com.google.android.youtube.tv',      bg:'#ffffff',fg:'#c4302b'},
+ {id:'globoplay',label:'globoplay',   pkg:'com.globo.globotv',                  bg:'#ff4b2b',fg:'#ffffff'},
+ {id:'prime',    label:'prime video', pkg:'com.amazon.amazonvideo.livingroom',  bg:'#00a8e1',fg:'#ffffff'},
+ {id:'disney',   label:'Disney+',     pkg:'com.disney.disneyplus',              bg:'#0b2a6f',fg:'#ffffff'},
+ {id:'max',      label:'Max',         pkg:'com.wbd.stream',                     bg:'#5a2ee0',fg:'#ffffff'},
+ {id:'paramount',label:'Paramount+',  pkg:'com.cbs.ott',                        bg:'#0064ff',fg:'#ffffff'},
+ {id:'apple',    label:'Apple TV',    pkg:'com.apple.atve.androidtv.appletv',   bg:'#000000',fg:'#ffffff',bd:'#ffffff40'},
+ {id:'spotify',  label:'Spotify',     pkg:'com.spotify.tv.android',             bg:'#1db954',fg:'#08130b'},
+ {id:'pluto',    label:'Pluto TV',    pkg:'tv.pluto.android',                   bg:'#ffe500',fg:'#111111'},
+ {id:'twitch',   label:'Twitch',      pkg:'tv.twitch.android.app',              bg:'#9146ff',fg:'#ffffff'},
+ {id:'plex',     label:'Plex',        pkg:'com.plexapp.android',                bg:'#e5a00d',fg:'#111111'},
+ {id:'kodi',     label:'Kodi',        pkg:'org.xbmc.kodi',                      bg:'#17b2e7',fg:'#ffffff'}
+];
+const CUSTOM_STYLE={bg:'#2c2e38',fg:'#e8e9ee'};
+const PKG_RE=/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/;
+const DEFAULT_IDS=['netflix','youtube','globoplay','prime'];
+const preset=id=>PRESETS.find(p=>p.id===id);
+const defaults=()=>DEFAULT_IDS.map(id=>Object.assign({},preset(id)));
 
-function env(c){
-  const ip=ipIn.value.trim();
-  if(navigator.vibrate)navigator.vibrate(30);
-  if(!ip){setStatus("Digite o IP da TV");return;}
+function loadApps(){
+  try{
+    const a=JSON.parse(lsGet('tv_apps')||'null');
+    if(Array.isArray(a)&&a.length===4&&a.every(x=>x&&typeof x.label==='string'&&PKG_RE.test(x.pkg||'')))return a;
+  }catch(e){}
+  return defaults();
+}
+let apps=loadApps();
 
-  let shellCmd="";
-  if(APPS[c]){
-    const pkg=APPS[c];
-    shellCmd=`am start -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p ${pkg} || monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`;
-  }else if(MAP[c]){
-    shellCmd=`input keyevent ${MAP[c]}`;
-  }else{
-    setStatus("Tecla sem código: "+c);
-    return;
-  }
-
-  setStatus("Enviando: "+c);
-  if(window.AppPhilco){
-    window.AppPhilco.enviar(ip, shellCmd);
-  }else{
-    setStatus("Erro: Interface nativa ausente");
-  }
+function styleOf(a){
+  let s='background:'+(a.bg||CUSTOM_STYLE.bg)+';color:'+(a.fg||CUSTOM_STYLE.fg);
+  if(a.bd)s+=';box-shadow:inset 0 0 0 1.5px '+a.bd;
+  return s;
+}
+function renderApps(){
+  const box=$('apps'); box.textContent='';
+  apps.forEach((a,i)=>{
+    const b=document.createElement('button');
+    b.dataset.k='APP'+i; b.textContent=a.label; b.setAttribute('style',styleOf(a));
+    box.appendChild(b);
+  });
+}
+function appCmd(i){
+  const a=apps[i]; if(!a)return null;
+  return 'am start -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p '+a.pkg+
+         ' || monkey -p '+a.pkg+' -c android.intent.category.LAUNCHER 1';
 }
 
-/* cor da bolinha conforme a mensagem de status (o Java só escreve o texto em #st) */
-new MutationObserver(()=>{
-  const t=stEl.innerText||'';
-  let k='';
-  if(/^OK/.test(t))k='ok';
-  else if(/^(Erro|TV inacess|Digite|Tecla|Interface)/.test(t))k='err';
-  else if(/^(Conectando|Enviando)/.test(t))k='busy';
-  dot.className='dot '+k;
-}).observe(stEl,{childList:true,characterData:true,subtree:true});
+/* ---------------------------------------------------------------- status */
+function cls(t){
+  if(/^(Erro|TV inacess|Digite|IP |Tecla|Interface)/.test(t))return 'err';
+  if(/^(Conectando)/.test(t))return 'busy';
+  if(/^(Enviado|Conectado)/.test(t))return 'ok';
+  return '';
+}
+function setStatus(t){
+  const c=cls(t);
+  if(remoteEl.classList.contains('on')){
+    $('st').textContent=t; $('dot').className='dot '+c;
+  }else{
+    $('hst').textContent=t; $('hdot').className='dot '+c;
+    if(c==='err')setBusy(false);
+  }
+}
+window.setStatus=setStatus;
 
-/* toque: dispara na hora (sem esperar o click) e repete ao segurar */
+/* ---------------------------------------------------------------- histórico */
+const IP_RE=/^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+function loadHist(){
+  try{
+    const a=JSON.parse(lsGet('tv_hist')||'[]');
+    return Array.isArray(a)?a.filter(x=>x&&typeof x.ip==='string'&&IP_RE.test(x.ip)):[];
+  }catch(e){return[]}
+}
+function saveHist(a){lsSet('tv_hist',JSON.stringify(a.slice(0,8)))}
+function addHist(ip){const a=loadHist().filter(x=>x.ip!==ip);a.unshift({ip:ip,t:Date.now()});saveHist(a)}
+function delHist(ip){saveHist(loadHist().filter(x=>x.ip!==ip));renderHist()}
+const p2=n=>String(n).padStart(2,'0');
+function fmtDate(t){
+  const d=new Date(t),n=new Date();
+  const hm=p2(d.getHours())+':'+p2(d.getMinutes());
+  if(d.toDateString()===n.toDateString())return 'hoje '+hm;
+  return p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+hm;
+}
+function renderHist(){
+  const a=loadHist(), ul=$('hist'); ul.textContent='';
+  $('histEmpty').style.display=a.length?'none':'block';
+  a.forEach(x=>{
+    const li=document.createElement('li');
+    const b=document.createElement('button'); b.className='hitem'; b.dataset.ip=x.ip;
+    const ip=document.createElement('span'); ip.className='hip'; ip.textContent=x.ip;
+    const dt=document.createElement('span'); dt.className='hdate'; dt.textContent=fmtDate(x.t);
+    b.appendChild(ip); b.appendChild(dt);
+    const d=document.createElement('button'); d.className='hdel'; d.dataset.del=x.ip; d.setAttribute('aria-label','Remover '+x.ip);
+    d.innerHTML='<svg class="i"><use href="#i-x"/></svg>';
+    li.appendChild(b); li.appendChild(d); ul.appendChild(li);
+  });
+  $('tut').open=a.length===0;   // tutorial aberto na primeira vez
+}
+$('hist').addEventListener('click',e=>{
+  const del=e.target.closest('[data-del]');
+  if(del){delHist(del.dataset.del);return}
+  const it=e.target.closest('[data-ip]');
+  if(it){ipIn.value=it.dataset.ip;conectar(it.dataset.ip)}
+});
+
+/* ---------------------------------------------------------------- conexão */
+let curIp='', busyT=null;
+function setBusy(b){
+  btnConn.disabled=b; btnConn.textContent=b?'Conectando...':'Conectar';
+  clearTimeout(busyT);
+  if(b)busyT=setTimeout(()=>{setBusy(false);setStatus('Erro: sem resposta da TV. Confira se aceitou o pedido na tela dela.')},45000);
+}
+function conectar(ip){
+  ip=(ip||'').trim();
+  if(!IP_RE.test(ip)){setStatus('Digite um IP válido, como 192.168.0.25');return}
+  if(!window.AppPhilco){setStatus('Erro: interface nativa ausente');return}
+  ipIn.blur();
+  setBusy(true); setStatus('Conectando em '+ip+'...');
+  window.AppPhilco.conectar(ip);
+}
+window.onConn=function(ok,ip,msg){
+  setBusy(false);
+  if(ok){
+    curIp=ip; addHist(ip);
+    $('ipTxt').textContent=ip;
+    showScreen('remote');
+    setStatus('Conectado');
+  }else{
+    setStatus(msg||'Erro ao conectar');
+  }
+};
+btnConn.addEventListener('click',()=>conectar(ipIn.value));
+ipIn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();conectar(ipIn.value)}});
+ipIn.addEventListener('input',()=>{
+  const v=ipIn.value.replace(/,/g,'.').replace(/[^0-9.]/g,'');
+  if(v!==ipIn.value)ipIn.value=v;
+});
+
+/* ---------------------------------------------------------------- telas */
+function showScreen(n){
+  homeEl.classList.toggle('on',n==='home');
+  remoteEl.classList.toggle('on',n==='remote');
+  window.scrollTo(0,0);
+  if(n==='home'){renderHist();$('hst').textContent='Digite o IP da TV para começar';$('hdot').className='dot'}
+  fit();
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');
+  if(!a)return;
+  if(a.dataset.act==='home')showScreen('home');
+  else if(a.dataset.act==='cfg')openSheet();
+});
+window.onBack=function(){
+  if(sheetEl.classList.contains('on')){closeSheet();return true}
+  if(remoteEl.classList.contains('on')){showScreen('home');return true}
+  return false;
+};
+
+/* ---------------------------------------------------------------- envio de teclas */
+let lastLabel='';
+function env(k){
+  if(navigator.vibrate)navigator.vibrate(12);
+  let cmd;
+  if(k.charCodeAt(0)===65&&k.charCodeAt(1)===80&&k.charCodeAt(2)===80){      // "APP0".."APP3"
+    const i=+k.slice(3); cmd=appCmd(i); lastLabel=apps[i]?apps[i].label:k;
+  }else{cmd=CMD[k]; lastLabel=k}
+  if(!cmd){setStatus('Tecla sem comando: '+k);return}
+  window.AppPhilco.enviar(curIp,cmd);
+}
+window.onSent=function(){setStatus('Enviado: '+lastLabel)};
+
+/* toque dispara na hora (sem esperar o click) e repete ao segurar */
 let holdT=null,repT=null,cur=null;
 function stopRep(){
   clearTimeout(holdT);clearInterval(repT);holdT=repT=null;
-  if(cur){cur.classList.remove('on');cur=null;}
+  if(cur){cur.classList.remove('on');cur=null}
 }
-document.addEventListener('pointerdown',e=>{
+remoteEl.addEventListener('pointerdown',e=>{
   const b=e.target.closest('[data-k]');
   if(!b)return;
   e.preventDefault();
-  if(document.activeElement===ipIn)ipIn.blur();
   stopRep();
   cur=b;b.classList.add('on');
   const k=b.dataset.k;
   env(k);
   if(b.hasAttribute('data-rep')){
-    holdT=setTimeout(()=>{repT=setInterval(()=>env(k),200)},450);
+    holdT=setTimeout(()=>{repT=setInterval(()=>env(k),170)},400);
   }
 });
 ['pointerup','pointercancel','blur'].forEach(ev=>window.addEventListener(ev,stopRep));
@@ -280,29 +524,111 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 /* abas 123 / Mídia */
 function showTab(n){
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('sel',b.dataset.tab===n));
-  document.getElementById('p-nums').classList.toggle('sel',n==='nums');
-  document.getElementById('p-media').classList.toggle('sel',n==='media');
+  $('p-nums').classList.toggle('sel',n==='nums');
+  $('p-media').classList.toggle('sel',n==='media');
   lsSet('tv_tab',n);
 }
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 showTab(lsGet('tv_tab')==='media'?'media':'nums');
 
-/* escala: cabe na tela do celular sem esmagar nem cortar (altura de referência = 45 unidades) */
+/* ---------------------------------------------------------------- configurar atalhos */
+let draft=[];
+function optionsHtml(sel){
+  let h='';
+  PRESETS.forEach(p=>{h+='<option value="'+p.id+'"'+(sel===p.id?' selected':'')+'>'+p.label+'</option>'});
+  h+='<option value="custom"'+(sel==='custom'?' selected':'')+'>Personalizado...</option>';
+  return h;
+}
+function renderSheet(){
+  const box=$('slots'); box.textContent='';
+  draft.forEach((a,i)=>{
+    const isCustom=a.id==='custom';
+    const d=document.createElement('div'); d.className='slot';
+    d.innerHTML=
+      '<div class="slotHead"><span>Botão '+(i+1)+'</span><span class="prev" id="prev'+i+'"></span></div>'+
+      '<select data-s="'+i+'">'+optionsHtml(a.id)+'</select>'+
+      '<div class="custom'+(isCustom?' on':'')+'" id="cust'+i+'">'+
+        '<input data-l="'+i+'" placeholder="Nome no botão" maxlength="14" autocomplete="off">'+
+        '<input data-p="'+i+'" placeholder="Pacote, ex.: com.exemplo.app" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">'+
+      '</div><div class="err" id="err'+i+'"></div>';
+    box.appendChild(d);
+    d.querySelector('[data-l]').value=a.label;
+    d.querySelector('[data-p]').value=a.pkg;
+    paintPrev(i);
+  });
+}
+function paintPrev(i){
+  const p=$('prev'+i),a=draft[i];
+  p.textContent=a.label||'(sem nome)'; p.setAttribute('style',styleOf(a));
+}
+$('slots').addEventListener('change',e=>{
+  const s=e.target.closest('[data-s]'); if(!s)return;
+  const i=+s.dataset.s, v=s.value;
+  if(v==='custom'){
+    draft[i]={id:'custom',label:draft[i].label,pkg:draft[i].pkg,bg:CUSTOM_STYLE.bg,fg:CUSTOM_STYLE.fg};
+  }else{
+    draft[i]=Object.assign({},preset(v));
+  }
+  renderSheet();
+});
+$('slots').addEventListener('input',e=>{
+  const l=e.target.closest('[data-l]'), p=e.target.closest('[data-p]');
+  if(l){const i=+l.dataset.l;draft[i].label=l.value;paintPrev(i)}
+  if(p){const i=+p.dataset.p;draft[i].pkg=p.value.trim()}
+});
+$('slots').addEventListener('focusin',e=>{
+  if(e.target.tagName==='INPUT')setTimeout(()=>e.target.scrollIntoView({block:'center'}),250);
+});
+function openSheet(){
+  draft=apps.map(a=>Object.assign({},a));
+  renderSheet(); sheetEl.classList.add('on');
+}
+function closeSheet(){
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  sheetEl.classList.remove('on'); fit();
+}
+$('btnCancel').addEventListener('click',closeSheet);
+$('btnReset').addEventListener('click',()=>{draft=defaults();renderSheet()});
+$('btnSave').addEventListener('click',()=>{
+  let okAll=true;
+  draft.forEach((a,i)=>{
+    const err=$('err'+i); err.textContent='';
+    if(!a.label||!a.label.trim()){err.textContent='Informe um nome para o botão.';okAll=false}
+    else if(!PKG_RE.test(a.pkg||'')){err.textContent='Pacote inválido. Use letras, números e pontos, como com.exemplo.app';okAll=false}
+  });
+  if(!okAll){
+    const first=document.querySelector('.slot .err:not(:empty)');
+    if(first)first.scrollIntoView({block:'center'});
+    return;
+  }
+  apps=draft.map(a=>Object.assign({},a,{label:a.label.trim()}));
+  lsSet('tv_apps',JSON.stringify(apps));
+  renderApps(); closeSheet();
+  setStatus('Atalhos de apps salvos');
+});
+sheetEl.addEventListener('click',e=>{if(e.target===sheetEl)closeSheet()});
+
+/* ---------------------------------------------------------------- escala */
+/* cabe na tela do celular sem esmagar nem cortar (altura de referência = 46 unidades) */
 function fit(){
-  if(document.activeElement===ipIn)return; // teclado aberto: não encolhe o controle
+  const ae=document.activeElement;
+  if(ae&&ae.tagName==='INPUT')return;     // teclado aberto: não encolhe
   const u=Math.max(9,Math.min(window.innerHeight/46,window.innerWidth/22.5,26));
   const r=document.documentElement.style;
   r.setProperty('--u',u+'px');
   r.removeProperty('--dp');
-  // D-pad: o maior círculo que cabe entre VOL e CH e na altura disponível
-  const nav=document.querySelector('.nav');
-  if(nav){
+  if(remoteEl.classList.contains('on')){
+    // D-pad: o maior círculo que cabe entre VOL e CH e na altura disponível
+    const nav=document.querySelector('.nav');
     const w=nav.clientWidth-2*3.4*u-2*.6*u, h=nav.clientHeight;
     r.setProperty('--dp',Math.max(8*u,Math.min(w,h))+'px');
   }
 }
 window.addEventListener('resize',fit);
-ipIn.addEventListener('blur',()=>setTimeout(fit,150));
+document.addEventListener('focusout',()=>setTimeout(fit,150));
+
+renderApps();
+renderHist();
 fit();
 </script>
 </body>
