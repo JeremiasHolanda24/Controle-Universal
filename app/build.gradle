@@ -14,6 +14,13 @@ android {
         versionName "1.0"
     }
 
+    // Nome do arquivo gerado: Controle_TV_Wi-Fi.apk
+    applicationVariants.all { variant ->
+        variant.outputs.all {
+            outputFileName = "Controle_TV_Wi-Fi.apk"
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
