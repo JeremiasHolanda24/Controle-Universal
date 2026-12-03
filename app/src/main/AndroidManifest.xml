@@ -6,6 +6,7 @@
 
     <application
         android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
         android:label="Controle_TV_Wi-Fi"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
         <activity
