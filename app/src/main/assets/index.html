@@ -2,88 +2,210 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f12">
 <title>Controle Philco</title>
 <style>
-*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
-html,body{height:100dvh;width:100vw;background:#121212;color:#fff;font-family:sans-serif;overflow:hidden}
-body{display:flex;flex-direction:column;justify-content:space-between;padding:8px 12px;gap:6px}
-.config{display:flex;gap:6px;width:100%;height:36px;flex-shrink:0}
-input{flex:1;padding:0 10px;border-radius:8px;border:1px solid #333;background:#1e1e1e;color:#fff;text-align:center;font-size:14px}
-.controle{flex:1;background:#1a1a1a;width:100%;padding:10px 12px;border-radius:24px;box-shadow:0 8px 20px #000;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:0}
-button{border:none;background:#2a2a2a;color:#e0e0e0;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center}
-button:active{transform:scale(.94);background:#444}
-.row-top{display:flex;justify-content:space-between;align-items:center;height:38px;flex-shrink:0}
-.btn-c{width:44px;height:38px;border-radius:19px;font-size:18px}
-.pow{background:#d32f2f;color:#fff}
-.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:2.2;min-height:0}
-.btn-n{height:100%;border-radius:10px;font-size:17px}
-.nav{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:center;flex:2.6;min-height:0;margin:2px 0}
-.nav-corners{display:flex;justify-content:space-between;width:100%;z-index:2}
-.btn-s{width:44px;height:32px;border-radius:16px;font-size:12px}
-.dpad{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:96%;aspect-ratio:1/1;background:#242424;border-radius:50%;display:flex;align-items:center;justify-content:center}
-.db{position:absolute;background:transparent;width:34%;height:34%;font-size:16px}
-.up{top:0;left:33%}.dn{bottom:0;left:33%}.lt{left:0;top:33%}.rt{right:0;top:33%}
-.ok{width:38%;height:38%;border-radius:50%;background:#323232;z-index:2;font-size:14px}
-.apps{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1.1;min-height:0}
-.ba{height:100%;border-radius:8px;font-size:13px;font-weight:800}
-.nf{background:#fff;color:#e50914}.yt{background:#fff;color:#222}.gl{background:#ff4b2b;color:#fff}.pr{background:#00a8e1;color:#fff}
-.rockers{display:grid;grid-template-columns:64px 1fr 64px;gap:10px;align-items:center;flex:1.5;min-height:0}
-.pill{background:#2a2a2a;border-radius:18px;height:100%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:2px 0}
-.pill button{background:transparent;width:100%;flex:1;font-size:20px}
-.pill span{font-size:11px;color:#999}
-.mid{display:flex;flex-direction:column;justify-content:space-around;align-items:center;height:100%}
-.mid .btn-s{width:54px;height:36px}
-.media{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;flex:1.4;min-height:0}
-.bm{height:100%;border-radius:7px;font-size:11px}
-.colors{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;height:28px;flex-shrink:0}
-.bc{height:100%;border-radius:14px}
-.status{font-size:11px;color:#888;text-align:center;height:14px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root{
+  --bg:#0e0f12;--shell:#17181c;--key:#262830;--key-hi:#32343e;--key-on:#454858;
+  --text:#e8e9ee;--dim:#8b8e9a;--red:#e53935;--ok:#43d17a;--err:#ff6b6b;--busy:#f5b83d;
+  --u:15px; /* unidade base: o JS ajusta conforme o tamanho da tela */
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html{font-size:var(--u);background:var(--bg)}
+html,body{width:100%;height:100%}
+body{
+  background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  overflow-x:hidden;overflow-y:auto;
+  padding:calc(.5rem + env(safe-area-inset-top)) calc(.9rem + env(safe-area-inset-right)) calc(.5rem + env(safe-area-inset-bottom)) calc(.9rem + env(safe-area-inset-left));
+  display:flex;justify-content:center;
+}
+.remote{width:100%;max-width:27rem;display:flex;flex-direction:column;gap:.6rem;
+  background:var(--shell);border-radius:1.6rem;padding:.8rem .8rem .6rem;box-shadow:0 .6rem 1.6rem #000a, inset 0 1px 0 #ffffff0d;align-self:flex-start}
+
+button{font:inherit;color:var(--text);background:var(--key);border:0;border-radius:.8rem;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;
+  transition:background .08s,transform .08s;font-weight:700;letter-spacing:.01em}
+button.on{background:var(--key-on);transform:scale(.94)}
+.i{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.i.f{fill:currentColor;stroke:none}
+
+/* IP da TV */
+.config{display:flex;align-items:center;gap:.5rem;height:2.5rem;background:var(--bg);border-radius:.8rem;padding:0 .8rem}
+.dot{width:.6rem;height:.6rem;border-radius:50%;background:var(--dim);flex-shrink:0;transition:background .2s}
+.dot.ok{background:var(--ok)}.dot.err{background:var(--err)}.dot.busy{background:var(--busy)}
+.config label{font-size:.75rem;color:var(--dim);font-weight:700}
+input{flex:1;min-width:0;height:100%;background:transparent;border:0;outline:0;color:var(--text);font:inherit;font-size:1rem;text-align:right;-webkit-user-select:text;user-select:text}
+input::placeholder{color:var(--dim)}
+
+/* topo */
+.top{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem;height:3rem}
+.top button{border-radius:50%;width:100%;max-width:3rem;height:100%;justify-self:center}
+.top .pow{background:var(--red);color:#fff}
+
+/* apps */
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;height:2.6rem}
+.apps button{font-size:.68rem;font-weight:800;border-radius:.7rem;padding:0 .2rem;white-space:nowrap}
+.nf{background:#111;color:#e50914;box-shadow:inset 0 0 0 1.5px #e5091466}
+.yt{background:#fff;color:#c4302b}
+.gl{background:#ff4b2b;color:#fff}
+.pr{background:#00a8e1;color:#fff}
+
+/* navegação: VOL | D-pad | CH */
+.nav{display:grid;grid-template-columns:3.4rem minmax(0,1fr) 3.4rem;gap:.6rem;align-items:center;height:12.5rem}
+.pill{height:100%;max-height:11.5rem;background:var(--key);border-radius:1.7rem;display:grid;grid-template-rows:1fr auto 1fr;align-items:center;justify-items:center;overflow:hidden}
+.pill button{background:transparent;width:100%;height:100%;border-radius:0}
+.pill button.on{background:var(--key-on);transform:none}
+.pill span{font-size:.65rem;font-weight:800;color:var(--dim);letter-spacing:.06em}
+.dpad{position:relative;width:min(100%,12.2rem);aspect-ratio:1/1;margin:0 auto;background:var(--key);border-radius:50%;box-shadow:inset 0 0 0 .35rem #1f2027}
+.dpad button{position:absolute;background:transparent;border-radius:50%;width:32%;height:32%}
+.dpad .up{top:5%;left:34%}.dpad .dn{bottom:5%;left:34%}.dpad .lt{left:5%;top:34%}.dpad .rt{right:5%;top:34%}
+.dpad .i{width:1.7rem;height:1.7rem}
+.dpad .ok{left:33%;top:33%;width:34%;height:34%;background:var(--key-hi);font-size:1rem;letter-spacing:.04em;box-shadow:0 0 0 .2rem #1f2027}
+.dpad button.on{background:var(--key-on);transform:scale(.92)}
+
+/* voltar / home / exit */
+.keys3{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;height:2.5rem}
+.keys3 button{font-size:.8rem}
+
+/* abas */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;height:2.2rem;background:var(--bg);border-radius:.8rem;padding:.2rem}
+.tabs button{background:transparent;color:var(--dim);border-radius:.6rem;font-size:.8rem}
+.tabs button.sel{background:var(--key-hi);color:var(--text)}
+.panel{display:none;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:.45rem;height:12.6rem}
+.panel.sel{display:grid}
+.panel.nums{grid-template-columns:repeat(3,1fr)}
+.nums button{font-size:1.3rem;font-weight:600}
+.nums .small{font-size:.95rem;color:var(--dim)}
+.panel button{border-radius:.75rem}
+.panel .txt{font-size:.78rem}
+.panel .rec{color:var(--red)}
+.cR{background:#d32f2f}.cG{background:#2e9e4a}.cY{background:#f2b705}.cB{background:#1e72d6}
+.panel .c{border-radius:.6rem}
+
+/* status */
+.status{display:flex;align-items:center;justify-content:center;gap:.4rem;height:1.2rem;font-size:.72rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#st{overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
-<div class="config"><input type="text" id="tvIp" placeholder="IP da TV Philco"></div>
-<div class="controle">
-<div class="row-top"><button class="btn-c pow" onclick="env('POWER')">⏻</button><button class="btn-c" onclick="env('MUTE')">🔇</button></div>
-<div class="numpad">
-<button class="btn-n" onclick="env('1')">1</button><button class="btn-n" onclick="env('2')">2</button><button class="btn-n" onclick="env('3')">3</button>
-<button class="btn-n" onclick="env('4')">4</button><button class="btn-n" onclick="env('5')">5</button><button class="btn-n" onclick="env('6')">6</button>
-<button class="btn-n" onclick="env('7')">7</button><button class="btn-n" onclick="env('8')">8</button><button class="btn-n" onclick="env('9')">9</button>
-<button class="btn-n" onclick="env('GOOGLE')">G</button><button class="btn-n" onclick="env('0')">0</button><button class="btn-n" onclick="env('DOT')">•</button>
-</div>
-<div class="nav">
-<div class="nav-corners"><button class="btn-s" onclick="env('SETTINGS')">⚙</button><button class="btn-s" onclick="env('EXIT')">EXIT</button></div>
-<div class="dpad">
-<button class="db up" onclick="env('UP')">▲</button><button class="db lt" onclick="env('LEFT')">◄</button>
-<button class="ok" onclick="env('OK')">OK</button>
-<button class="db rt" onclick="env('RIGHT')">►</button><button class="db dn" onclick="env('DOWN')">▼</button>
-</div>
-<div class="nav-corners"><button class="btn-s" onclick="env('BACK')">←</button><button class="btn-s" onclick="env('HOME')">⌂</button></div>
-</div>
-<div class="apps">
-<button class="ba nf" onclick="env('NETFLIX')">NETFLIX</button><button class="ba yt" onclick="env('YOUTUBE')">▶ YouTube</button>
-<button class="ba gl" onclick="env('GLOBOPLAY')">globoplay</button><button class="ba pr" onclick="env('PRIME')">prime video</button>
-</div>
-<div class="rockers">
-<div class="pill"><button onclick="env('VOL_UP')">+</button><span>VOL</span><button onclick="env('VOL_DOWN')">−</button></div>
-<div class="mid"><button class="btn-s" onclick="env('SEARCH')">🔍</button><button class="btn-s" onclick="env('SOURCE')">📺</button></div>
-<div class="pill"><button onclick="env('CH_UP')">▲</button><span>P</span><button onclick="env('CH_DOWN')">▼</button></div>
-</div>
-<div class="media">
-<button class="bm" onclick="env('INFO')">INFO</button><button class="bm" onclick="env('USB')">USB</button><button class="bm" onclick="env('MTS')">MTS</button><button class="bm" onclick="env('CC')">CC</button>
-<button class="bm" onclick="env('PLAY')">▶</button><button class="bm" onclick="env('PAUSE')">❚❚</button><button class="bm" onclick="env('STOP')">■</button><button class="bm" style="color:#ff5252" onclick="env('REC')">●</button>
-<button class="bm" onclick="env('REW')">◀◀</button><button class="bm" onclick="env('PREV')">|◀◀</button><button class="bm" onclick="env('NEXT')">▶▶|</button><button class="bm" onclick="env('FF')">▶▶</button>
-</div>
-<div class="colors">
-<button class="bc" style="background:#d32f2f" onclick="env('RED')"></button><button class="bc" style="background:#388e3c" onclick="env('GREEN')"></button>
-<button class="bc" style="background:#fbc02d" onclick="env('YELLOW')"></button><button class="bc" style="background:#1976d2" onclick="env('BLUE')"></button>
-</div>
-</div>
-<div class="status" id="st">Pronto (Modo APK)</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8.5"/><path d="M6.6 6.8a8 8 0 1 0 10.8 0"/></symbol>
+<symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path class="f" d="M4 9.5v5h3.5L13 19V5L7.5 9.5z" fill="currentColor" stroke="none"/><path d="M16.5 9.5l4.5 5M21 9.5l-4.5 5"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M10 6l-6 6 6 6M4 12h16"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><path d="M6.5 6.5h11v11h-11z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-rew" viewBox="0 0 24 24"><path d="M11 6.5v11l-8-5.5zM21 6.5v11l-8-5.5z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-ff" viewBox="0 0 24 24"><path d="M13 6.5v11l8-5.5zM3 6.5v11l8-5.5z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M5 6h2.5v12H5zM20 6v12L9.5 12z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M16.5 6H19v12h-2.5zM4 6v12l10.5-6z" fill="currentColor" stroke="none"/></symbol>
+</defs>
+</svg>
+
+<main class="remote">
+
+  <div class="config">
+    <span class="dot" id="dot"></span>
+    <label for="tvIp">TV</label>
+    <input type="text" id="tvIp" placeholder="IP da TV Philco" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="15">
+  </div>
+
+  <div class="top">
+    <button class="pow" data-k="POWER" aria-label="Ligar/desligar"><svg class="i"><use href="#i-power"/></svg></button>
+    <button data-k="SOURCE" aria-label="Fonte"><svg class="i"><use href="#i-tv"/></svg></button>
+    <button data-k="SEARCH" aria-label="Buscar"><svg class="i"><use href="#i-search"/></svg></button>
+    <button data-k="MUTE" aria-label="Mudo"><svg class="i"><use href="#i-mute"/></svg></button>
+    <button data-k="SETTINGS" aria-label="Configurações"><svg class="i"><use href="#i-sliders"/></svg></button>
+  </div>
+
+  <div class="apps">
+    <button class="nf" data-k="NETFLIX">NETFLIX</button>
+    <button class="yt" data-k="YOUTUBE">YouTube</button>
+    <button class="gl" data-k="GLOBOPLAY">globoplay</button>
+    <button class="pr" data-k="PRIME">prime video</button>
+  </div>
+
+  <div class="nav">
+    <div class="pill">
+      <button data-k="VOL_UP" data-rep aria-label="Volume +"><svg class="i"><use href="#i-plus"/></svg></button>
+      <span>VOL</span>
+      <button data-k="VOL_DOWN" data-rep aria-label="Volume -"><svg class="i"><use href="#i-minus"/></svg></button>
+    </div>
+    <div class="dpad">
+      <button class="up" data-k="UP" data-rep aria-label="Cima"><svg class="i"><use href="#i-up"/></svg></button>
+      <button class="lt" data-k="LEFT" data-rep aria-label="Esquerda"><svg class="i"><use href="#i-left"/></svg></button>
+      <button class="ok" data-k="OK">OK</button>
+      <button class="rt" data-k="RIGHT" data-rep aria-label="Direita"><svg class="i"><use href="#i-right"/></svg></button>
+      <button class="dn" data-k="DOWN" data-rep aria-label="Baixo"><svg class="i"><use href="#i-down"/></svg></button>
+    </div>
+    <div class="pill">
+      <button data-k="CH_UP" data-rep aria-label="Canal +"><svg class="i"><use href="#i-up"/></svg></button>
+      <span>CH</span>
+      <button data-k="CH_DOWN" data-rep aria-label="Canal -"><svg class="i"><use href="#i-down"/></svg></button>
+    </div>
+  </div>
+
+  <div class="keys3">
+    <button data-k="BACK" aria-label="Voltar"><svg class="i"><use href="#i-back"/></svg></button>
+    <button data-k="HOME" aria-label="Início"><svg class="i"><use href="#i-home"/></svg></button>
+    <button data-k="EXIT">EXIT</button>
+  </div>
+
+  <div class="tabs">
+    <button class="sel" data-tab="nums">123</button>
+    <button data-tab="media">Mídia</button>
+  </div>
+
+  <div class="panel nums sel" id="p-nums">
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button class="small" data-k="GOOGLE" aria-label="Google Assistente">G</button><button data-k="0">0</button><button class="small" data-k="DOT">.</button>
+  </div>
+
+  <div class="panel media" id="p-media">
+    <button class="txt" data-k="INFO">INFO</button><button class="txt" data-k="USB">USB</button><button class="txt" data-k="MTS">MTS</button><button class="txt" data-k="CC">CC</button>
+    <button data-k="REW" data-rep aria-label="Retroceder"><svg class="i f"><use href="#i-rew"/></svg></button>
+    <button data-k="PLAY" aria-label="Play"><svg class="i f"><use href="#i-play"/></svg></button>
+    <button data-k="PAUSE" aria-label="Pause"><svg class="i f"><use href="#i-pause"/></svg></button>
+    <button data-k="FF" data-rep aria-label="Avançar"><svg class="i f"><use href="#i-ff"/></svg></button>
+    <button data-k="PREV" aria-label="Anterior"><svg class="i f"><use href="#i-prev"/></svg></button>
+    <button data-k="STOP" aria-label="Parar"><svg class="i f"><use href="#i-stop"/></svg></button>
+    <button class="rec" data-k="REC" aria-label="Gravar"><svg class="i f"><use href="#i-rec"/></svg></button>
+    <button data-k="NEXT" aria-label="Próximo"><svg class="i f"><use href="#i-next"/></svg></button>
+    <button class="c cR" data-k="RED" aria-label="Vermelho"></button><button class="c cG" data-k="GREEN" aria-label="Verde"></button>
+    <button class="c cY" data-k="YELLOW" aria-label="Amarelo"></button><button class="c cB" data-k="BLUE" aria-label="Azul"></button>
+  </div>
+
+  <div class="status"><span id="st">Pronto (Modo APK)</span></div>
+
+</main>
+
 <script>
 const ipIn=document.getElementById('tvIp');
-ipIn.value=localStorage.getItem('tv_ip')||'192.168.18.9';
-ipIn.oninput=()=>localStorage.setItem('tv_ip',ipIn.value.trim());
+const stEl=document.getElementById('st');
+const dot=document.getElementById('dot');
+
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+ipIn.value=lsGet('tv_ip')||'192.168.18.9';
+ipIn.addEventListener('input',()=>lsSet('tv_ip',ipIn.value.trim()));
+ipIn.addEventListener('focus',()=>setTimeout(()=>ipIn.select(),0));
 
 const MAP={
 POWER:'26',MUTE:'164','1':'8','2':'9','3':'10','4':'11','5':'12','6':'13','7':'14','8':'15','9':'16','0':'7',
@@ -96,29 +218,83 @@ NETFLIX:'com.netflix.ninja',YOUTUBE:'com.google.android.youtube.tv',
 PRIME:'com.amazon.amazonvideo.livingroom',GLOBOPLAY:'com.globo.globotv'
 };
 
+function setStatus(t){stEl.innerText=t}
+
 function env(c){
-const ip=ipIn.value.trim(),st=document.getElementById('st');
-if(navigator.vibrate)navigator.vibrate(30);
-if(!ip){st.innerText="Digite o IP da TV";return;}
+  const ip=ipIn.value.trim();
+  if(navigator.vibrate)navigator.vibrate(30);
+  if(!ip){setStatus("Digite o IP da TV");return;}
 
-let shellCmd="";
-if(APPS[c]){
-const pkg=APPS[c];
-shellCmd=`am start -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p ${pkg} || monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`;
-}else if(MAP[c]){
-shellCmd=`input keyevent ${MAP[c]}`;
-}else{
-st.innerText="Tecla sem código: "+c;
-return;
+  let shellCmd="";
+  if(APPS[c]){
+    const pkg=APPS[c];
+    shellCmd=`am start -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p ${pkg} || monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`;
+  }else if(MAP[c]){
+    shellCmd=`input keyevent ${MAP[c]}`;
+  }else{
+    setStatus("Tecla sem código: "+c);
+    return;
+  }
+
+  setStatus("Enviando: "+c);
+  if(window.AppPhilco){
+    window.AppPhilco.enviar(ip, shellCmd);
+  }else{
+    setStatus("Erro: Interface nativa ausente");
+  }
 }
 
-st.innerText="Enviando: "+c;
-if(window.AppPhilco){
-window.AppPhilco.enviar(ip, shellCmd);
-}else{
-st.innerText="Erro: Interface nativa ausente";
+/* cor da bolinha conforme a mensagem de status (o Java só escreve o texto em #st) */
+new MutationObserver(()=>{
+  const t=stEl.innerText||'';
+  let k='';
+  if(/^OK/.test(t))k='ok';
+  else if(/^(Erro|TV inacess|Digite|Tecla|Interface)/.test(t))k='err';
+  else if(/^(Conectando|Enviando)/.test(t))k='busy';
+  dot.className='dot '+k;
+}).observe(stEl,{childList:true,characterData:true,subtree:true});
+
+/* toque: dispara na hora (sem esperar o click) e repete ao segurar */
+let holdT=null,repT=null,cur=null;
+function stopRep(){
+  clearTimeout(holdT);clearInterval(repT);holdT=repT=null;
+  if(cur){cur.classList.remove('on');cur=null;}
 }
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('[data-k]');
+  if(!b)return;
+  e.preventDefault();
+  if(document.activeElement===ipIn)ipIn.blur();
+  stopRep();
+  cur=b;b.classList.add('on');
+  const k=b.dataset.k;
+  env(k);
+  if(b.hasAttribute('data-rep')){
+    holdT=setTimeout(()=>{repT=setInterval(()=>env(k),200)},450);
+  }
+});
+['pointerup','pointercancel','blur'].forEach(ev=>window.addEventListener(ev,stopRep));
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* abas 123 / Mídia */
+function showTab(n){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('sel',b.dataset.tab===n));
+  document.getElementById('p-nums').classList.toggle('sel',n==='nums');
+  document.getElementById('p-media').classList.toggle('sel',n==='media');
+  lsSet('tv_tab',n);
 }
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+showTab(lsGet('tv_tab')==='media'?'media':'nums');
+
+/* escala: cabe na tela do celular sem esmagar nem cortar (altura de referência = 45 unidades) */
+function fit(){
+  if(document.activeElement===ipIn)return; // teclado aberto: não encolhe o controle
+  const u=Math.max(9,Math.min(window.innerHeight/46,window.innerWidth/22.5,17));
+  document.documentElement.style.setProperty('--u',u+'px');
+}
+window.addEventListener('resize',fit);
+ipIn.addEventListener('blur',()=>setTimeout(fit,150));
+fit();
 </script>
 </body>
 </html>
