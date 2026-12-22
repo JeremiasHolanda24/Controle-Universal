@@ -27,6 +27,7 @@ button{font:inherit;color:var(--text);background:var(--key);border:0;border-radi
   display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;
   transition:background .06s,transform .06s;font-weight:700;letter-spacing:.01em}
 button.on{background:var(--key-on);transform:scale(.94)}
+button[disabled]{opacity:.55}
 .i{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .i.f{fill:currentColor;stroke:none}
 .dot{width:.6rem;height:.6rem;border-radius:50%;background:var(--dim);flex-shrink:0;transition:background .2s}
@@ -42,19 +43,26 @@ button.on{background:var(--key-on);transform:scale(.94)}
 .card{background:var(--shell);border-radius:1.2rem;padding:1rem;margin-bottom:.8rem;box-shadow:inset 0 1px 0 #ffffff0d}
 .card h2,.card label{display:block;font-size:.8rem;color:var(--dim);font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:.6rem}
 .ipRow{display:flex;gap:.6rem}
-.ipRow input{flex:1;min-width:0;height:3.2rem;color:var(--text);background:var(--bg);border:1.5px solid transparent;border-radius:.9rem;padding:0 .9rem;font-size:1.15rem;text-align:left;outline:0}
+.ipRow input{flex:1;min-width:0;height:3.2rem;color:var(--text);background:var(--bg);border:1.5px solid transparent;border-radius:.9rem;padding:0 .9rem;font:inherit;font-size:1.15rem;text-align:left;outline:0;-webkit-user-select:text;user-select:text}
 .ipRow input:focus{border-color:var(--acc)}
 .primary{background:var(--acc);color:#fff;padding:0 1.1rem;height:3.2rem;font-size:1rem;border-radius:.9rem}
 .primary.on{background:#3a70d6}
-.primary[disabled]{opacity:.55}
 .hstatus{display:flex;align-items:center;gap:.5rem;margin-top:.7rem;font-size:.82rem;color:var(--dim);min-height:1.2rem}
-.hstatus span:last-child{flex:1}
-#hist{list-style:none;display:flex;flex-direction:column;gap:.45rem}
-#hist li{display:flex;gap:.4rem}
-.hitem{flex:1;min-width:0;justify-content:space-between;padding:0 .9rem;height:2.9rem;background:var(--key);border-radius:.8rem;font-weight:600}
-.hitem .hip{font-size:1.02rem}
-.hitem .hdate{font-size:.72rem;color:var(--dim);font-weight:500}
-.hdel{width:2.9rem;height:2.9rem;flex-shrink:0;color:var(--dim)}
+.hstatus #hst{flex:1}
+.link{background:transparent;color:var(--acc);font-size:.82rem;padding:.2rem .4rem;height:auto;border-radius:.4rem}
+.ghost{width:100%;height:2.9rem;gap:.5rem;font-size:.92rem;background:var(--key)}
+.ghost .i{width:1.2rem;height:1.2rem}
+.scanSt{font-size:.82rem;color:var(--dim);margin-top:.6rem;line-height:1.4}
+#found,#hist{list-style:none;display:flex;flex-direction:column;gap:.45rem}
+#found{margin-top:.6rem}
+#found:empty{display:none}
+#found li,#hist li{display:flex;gap:.4rem}
+.hitem{flex:1;min-width:0;justify-content:space-between;gap:.6rem;padding:0 .9rem;height:3.1rem;background:var(--key);border-radius:.8rem;font-weight:600;text-align:left}
+.hitem .htx{display:flex;flex-direction:column;min-width:0;align-items:flex-start}
+.hitem .hname{font-size:1rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hitem .hsub{font-size:.7rem;color:var(--dim);font-weight:500}
+.hitem .hdate{font-size:.7rem;color:var(--dim);font-weight:500;white-space:nowrap}
+.hbtn{width:3.1rem;height:3.1rem;flex-shrink:0;color:var(--dim)}
 .empty{font-size:.88rem;color:var(--dim)}
 .tut summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:.8rem;color:var(--dim);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .tut summary::-webkit-details-marker{display:none}
@@ -72,6 +80,7 @@ button.on{background:var(--key-on);transform:scale(.94)}
 
 .config{display:flex;align-items:center;gap:.5rem;height:2.5rem;background:var(--bg);border-radius:.8rem;padding:0 .3rem 0 .8rem}
 .config .ipTxt{flex:1;min-width:0;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.config .ipTxt small{font-size:.72rem;color:var(--dim);font-weight:500;margin-left:.35rem}
 .config .swap{height:1.9rem;padding:0 .7rem;border-radius:.6rem;font-size:.75rem;gap:.35rem;background:var(--key)}
 .config .swap .i{width:1rem;height:1rem}
 
@@ -102,8 +111,8 @@ button.on{background:var(--key-on);transform:scale(.94)}
 .dpad .ok{position:absolute;left:29%;top:29%;width:42%;height:42%;border-radius:50%;background:var(--key-hi);font-size:1.3rem;letter-spacing:.04em;box-shadow:0 0 0 .22rem #1f2027;z-index:2}
 .dpad .ok.on{transform:scale(.94)}
 
-.keys3{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;height:2.5rem}
-.keys3 button{font-size:.8rem}
+.keys4{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;height:2.5rem}
+.keys4 button{font-size:.8rem}
 
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;height:2.2rem;background:var(--bg);border-radius:.8rem;padding:.2rem}
 .tabs button{background:transparent;color:var(--dim);border-radius:.6rem;font-size:.8rem}
@@ -122,12 +131,31 @@ button.on{background:var(--key-on);transform:scale(.94)}
 .status{display:flex;align-items:center;justify-content:center;gap:.4rem;height:1.2rem;font-size:.72rem;color:var(--dim);white-space:nowrap;overflow:hidden}
 #st{overflow:hidden;text-overflow:ellipsis}
 
-/* ============ CONFIGURAR ATALHOS DE APPS ============ */
+/* ============ JANELAS (configurações, lista de apps, teclado, renomear) ============ */
 .sheet{position:fixed;left:0;top:0;width:100%;height:100%;background:#000b;z-index:10;display:none;justify-content:center;align-items:flex-start;padding:calc(1rem + env(safe-area-inset-top)) .9rem 1rem}
 .sheet.on{display:flex}
+.sheet.over{z-index:12}
 .sheet-card{width:100%;max-width:27rem;max-height:100%;overflow-y:auto;background:var(--shell);border-radius:1.4rem;padding:1.1rem;box-shadow:0 1rem 2rem #000c}
 .sheet-card h2{font-size:1.1rem;margin-bottom:.3rem}
+.sheet-card h3{font-size:.78rem;color:var(--dim);font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin:1rem 0 .6rem}
 .sheet-card .hint{font-size:.82rem;color:var(--dim);line-height:1.4;margin-bottom:.9rem}
+.sheet-card input[type=text]{width:100%;height:2.8rem;background:var(--bg);color:var(--text);border:1.5px solid transparent;border-radius:.8rem;padding:0 .8rem;font:inherit;font-size:1rem;outline:0;-webkit-user-select:text;user-select:text}
+.sheet-card input[type=text]:focus{border-color:var(--acc)}
+.sheet-actions{display:flex;gap:.6rem;margin-top:.9rem}
+.sheet-actions button{flex:1;height:3rem;font-size:.95rem;border-radius:.9rem;white-space:nowrap}
+.sheet-actions .primary{flex:1.4}
+.note{font-size:.78rem;color:var(--dim);margin-top:.5rem;line-height:1.35;min-height:1rem}
+
+.opt{display:flex;align-items:center;gap:.8rem;background:var(--bg);border-radius:1rem;padding:.75rem .8rem;margin-bottom:.5rem}
+.opt .optTx{flex:1;display:flex;flex-direction:column;gap:.15rem}
+.opt b{font-size:.9rem}
+.opt span{font-size:.75rem;color:var(--dim);line-height:1.35}
+.sw{width:3rem;height:1.8rem;border-radius:1rem;background:var(--key-on);position:relative;flex-shrink:0;padding:0}
+.sw::after{content:"";position:absolute;left:.2rem;top:.2rem;width:1.4rem;height:1.4rem;border-radius:50%;background:#fff;transition:transform .15s}
+.sw.chk{background:var(--acc)}
+.sw.chk::after{transform:translateX(1.2rem)}
+.sw.on{transform:none}
+
 .slot{background:var(--bg);border-radius:1rem;padding:.8rem;margin-bottom:.6rem}
 .slotHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:.55rem;font-size:.78rem;color:var(--dim);font-weight:700}
 .prev{display:inline-flex;align-items:center;justify-content:center;min-width:6rem;height:2rem;padding:0 .6rem;border-radius:.6rem;font-size:.68rem;font-weight:800;white-space:nowrap}
@@ -136,7 +164,6 @@ button.on{background:var(--key-on);transform:scale(.94)}
 .slot input:focus,.slot select:focus{border-color:var(--acc)}
 .slot .custom{display:none}.slot .custom.on{display:block}
 .slot .err{font-size:.75rem;color:var(--err);margin-top:.35rem;min-height:0}
-.slot .note{font-size:.78rem;color:var(--ok);margin-top:.4rem;line-height:1.35}
 .help{margin-top:.55rem;background:var(--shell);border-radius:.8rem;padding:.65rem .75rem}
 .help summary{list-style:none;cursor:pointer;font-size:.8rem;font-weight:700;color:var(--acc);display:flex;align-items:center;justify-content:space-between}
 .help summary::-webkit-details-marker{display:none}
@@ -147,11 +174,19 @@ button.on{background:var(--key-on);transform:scale(.94)}
 .help b{color:#fff}
 .help code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;background:var(--bg);border-radius:.35rem;padding:.05rem .3rem;word-break:break-all;-webkit-user-select:text;user-select:text}
 .help .tip{margin-top:.6rem;font-size:.78rem;line-height:1.4;color:var(--dim)}
-.btnTest{width:100%;height:2.6rem;margin-top:.5rem;font-size:.88rem;border-radius:.7rem;background:var(--key-hi)}
-.sheet-actions{display:flex;gap:.6rem;margin-top:.9rem}
-.sheet-actions button{flex:1;height:3rem;font-size:.95rem;border-radius:.9rem}
-.sheet-actions .primary{flex:1.4}
-.sheet-actions button{white-space:nowrap}
+.btnTest,.btnPick{width:100%;height:2.6rem;margin-top:.5rem;font-size:.88rem;border-radius:.7rem;background:var(--key-hi)}
+.btnPick{margin-top:0;margin-bottom:.1rem;background:var(--acc);color:#fff}
+
+/* lista de apps da TV */
+#pickList{list-style:none;display:flex;flex-direction:column;gap:.4rem;margin-top:.7rem}
+#pickList button{width:100%;height:3rem;justify-content:space-between;padding:0 .9rem;background:var(--key);border-radius:.8rem;text-align:left;font-weight:600}
+#pickList .pn{font-size:.95rem}
+#pickList .pp{font-size:.68rem;color:var(--dim);font-weight:500;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* teclado para a TV */
+.kbdRow{display:flex;gap:.5rem;margin-top:.7rem}
+.kbdRow button{flex:1;height:2.8rem;font-size:.88rem;gap:.4rem}
+.kbdRow .i{width:1.2rem;height:1.2rem}
 </style>
 </head>
 <body>
@@ -162,9 +197,14 @@ button.on{background:var(--key-on);transform:scale(.94)}
 <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8.5"/><path d="M6.6 6.8a8 8 0 1 0 10.8 0"/></symbol>
 <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9.5a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9.2 16.4a4 4 0 0 1 5.6 0"/><circle cx="12" cy="19.6" r=".9"/></symbol>
 <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z" fill="currentColor" stroke="none"/><path d="M16.5 9.5l4.5 5M21 9.5l-4.5 5"/></symbol>
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
 <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><path d="M16.75 13.5v6.5M13.5 16.75H20"/></symbol>
+<symbol id="i-kbd" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5l-4-4L4 16v4zM13 7l4 4"/></symbol>
+<symbol id="i-bksp" viewBox="0 0 24 24"><path d="M9 6h11v12H9l-5-6 5-6zM12.5 9.5l5 5M17.5 9.5l-5 5"/></symbol>
+<symbol id="i-enter" viewBox="0 0 24 24"><path d="M19 6v6H6M10 8l-4 4 4 4"/></symbol>
 <symbol id="i-swap" viewBox="0 0 24 24"><path d="M5 8h13M14 4l4 4-4 4M19 16H6M10 12l-4 4 4 4"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="M10 6l-6 6 6 6M4 12h16"/></symbol>
@@ -202,13 +242,19 @@ button.on{background:var(--key-on);transform:scale(.94)}
       <input type="text" id="tvIp" placeholder="Ex.: 192.168.0.25" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="15">
       <button class="primary" id="btnConn">Conectar</button>
     </div>
-    <div class="hstatus"><span class="dot" id="hdot"></span><span id="hst">Digite o IP da TV para começar</span></div>
+    <div class="hstatus"><span class="dot" id="hdot"></span><span id="hst">Digite o IP da TV para começar</span><button class="link" id="btnAbort" style="display:none">Cancelar</button></div>
   </div>
 
   <div class="card">
-    <h2>Histórico</h2>
+    <button class="ghost" id="btnScan"><svg class="i"><use href="#i-wifi"/></svg>Procurar TVs na rede</button>
+    <p class="scanSt" id="scanSt" style="display:none"></p>
+    <ul id="found"></ul>
+  </div>
+
+  <div class="card">
+    <h2>Minhas TVs</h2>
     <ul id="hist"></ul>
-    <p class="empty" id="histEmpty">Nenhuma TV conectada ainda. Depois da primeira conexão, o IP aparece aqui.</p>
+    <p class="empty" id="histEmpty">Nenhuma TV conectada ainda. Depois da primeira conexão, ela aparece aqui e você pode dar um nome a ela.</p>
   </div>
 
   <details class="card tut" id="tut">
@@ -217,11 +263,11 @@ button.on{background:var(--key-on);transform:scale(.94)}
       <li>Deixe o <b>celular e a TV na mesma rede Wi-Fi</b>.</li>
       <li>Na TV, abra <b>Configurações → Preferências do dispositivo → Sobre</b> e toque 7 vezes em <b>Compilação</b> (ou "Versão do build"). Vai aparecer "Você agora é um desenvolvedor".</li>
       <li>Volte e abra <b>Opções do desenvolvedor</b>. Ative a <b>Depuração USB</b> (em algumas TVs aparece como <b>Depuração ADB</b> ou <b>Depuração de rede</b>).</li>
-      <li>Descubra o IP da TV em <b>Configurações → Rede e Internet</b>, tocando no nome do seu Wi-Fi. Ele parece com <b>192.168.0.25</b>.</li>
-      <li>Digite o IP acima e toque em <b>Conectar</b>.</li>
+      <li>Toque em <b>Procurar TVs na rede</b> ou descubra o IP em <b>Configurações → Rede e Internet</b>, tocando no nome do seu Wi-Fi. Ele parece com <b>192.168.0.25</b>.</li>
+      <li>Toque na TV encontrada ou digite o IP e toque em <b>Conectar</b>.</li>
       <li>Na primeira vez, a TV mostra <b>"Permitir depuração USB?"</b>. Marque <b>"Sempre permitir"</b> e toque em <b>OK</b>.</li>
     </ol>
-    <p class="tip">Se a TV entrar em standby, a conexão cai. Ligue pelo controle físico e toque no IP no histórico para reconectar. Os menus mudam um pouco entre modelos Philco.</p>
+    <p class="tip">Se a TV entrar em standby, a conexão cai. Ligue pelo controle físico e toque na TV em "Minhas TVs" para reconectar. Os menus mudam um pouco entre modelos Philco.</p>
   </details>
 </section>
 
@@ -236,7 +282,7 @@ button.on{background:var(--key-on);transform:scale(.94)}
 
   <div class="top">
     <button class="pow" data-k="POWER" aria-label="Ligar/desligar"><svg class="i"><use href="#i-power"/></svg></button>
-    <button data-act="cfg" aria-label="Configurar atalhos de apps"><svg class="i"><use href="#i-apps"/></svg></button>
+    <button data-act="cfg" aria-label="Configurações e atalhos de apps"><svg class="i"><use href="#i-apps"/></svg></button>
     <button data-k="SOURCE" aria-label="Fonte"><svg class="i"><use href="#i-tv"/></svg></button>
     <button data-k="SEARCH" aria-label="Buscar"><svg class="i"><use href="#i-search"/></svg></button>
     <button data-k="MUTE" aria-label="Mudo"><svg class="i"><use href="#i-mute"/></svg></button>
@@ -269,10 +315,11 @@ button.on{background:var(--key-on);transform:scale(.94)}
     </div>
   </div>
 
-  <div class="keys3">
+  <div class="keys4">
     <button data-k="BACK" aria-label="Voltar"><svg class="i"><use href="#i-back"/></svg></button>
     <button data-k="HOME" aria-label="Início"><svg class="i"><use href="#i-home"/></svg></button>
     <button data-k="EXIT">EXIT</button>
+    <button data-act="txt" aria-label="Digitar texto na TV"><svg class="i"><use href="#i-kbd"/></svg></button>
   </div>
 
   <div class="tabs">
@@ -301,15 +348,27 @@ button.on{background:var(--key-on);transform:scale(.94)}
     <button class="c cY" data-k="YELLOW" aria-label="Amarelo"></button><button class="c cB" data-k="BLUE" aria-label="Azul"></button>
   </div>
 
-  <div class="status"><span class="dot" id="dotst" style="display:none"></span><span id="st">Conectado</span></div>
+  <div class="status"><span id="st">Conectado</span></div>
 
 </main>
 
-<!-- ============ CONFIGURAR ATALHOS ============ -->
+<!-- ============ CONFIGURAÇÕES + ATALHOS DE APPS ============ -->
 <div id="sheet" class="sheet">
   <div class="sheet-card">
-    <h2>Atalhos de apps</h2>
-    <p class="hint">Escolha qual app cada um dos 4 botões abre na TV. Para um app que não está na lista, use "Personalizado" e informe o nome do pacote.</p>
+    <h2>Configurações</h2>
+
+    <h3>Geral</h3>
+    <div class="opt">
+      <div class="optTx"><b>Volume do celular controla a TV</b><span>Enquanto o controle estiver aberto, as teclas de volume do celular mudam o volume da TV.</span></div>
+      <button class="sw" id="swVol" role="switch" aria-label="Volume do celular controla a TV"></button>
+    </div>
+    <div class="opt">
+      <div class="optTx"><b>Conectar sozinho ao abrir</b><span>Ao abrir o app, reconecta na última TV usada.</span></div>
+      <button class="sw" id="swAuto" role="switch" aria-label="Conectar sozinho ao abrir"></button>
+    </div>
+
+    <h3>Atalhos de apps</h3>
+    <p class="hint" id="sheetTv"></p>
     <div id="slots"></div>
     <div class="sheet-actions">
       <button id="btnReset">Padrão</button>
@@ -319,21 +378,67 @@ button.on{background:var(--key-on);transform:scale(.94)}
   </div>
 </div>
 
+<!-- ============ APPS INSTALADOS NA TV ============ -->
+<div id="pickSheet" class="sheet over">
+  <div class="sheet-card">
+    <h2>Apps instalados na TV</h2>
+    <p class="hint">Toque no app que o botão deve abrir. O nome do botão pode ser mudado depois.</p>
+    <input type="text" id="pickSearch" placeholder="Buscar app" autocomplete="off" autocorrect="off" spellcheck="false">
+    <p class="note" id="pickSt"></p>
+    <ul id="pickList"></ul>
+    <div class="sheet-actions"><button id="btnPickClose">Fechar</button></div>
+  </div>
+</div>
+
+<!-- ============ DIGITAR NA TV ============ -->
+<div id="txtSheet" class="sheet">
+  <div class="sheet-card">
+    <h2>Digitar na TV</h2>
+    <p class="hint">Abra um campo de texto na TV (como a busca do YouTube), digite aqui e toque em Enviar. Acentos são removidos.</p>
+    <input type="text" id="txtIn" placeholder="Texto para a TV" maxlength="200" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
+    <p class="note" id="txtNote"></p>
+    <div class="kbdRow">
+      <button data-k="BKSP" data-rep aria-label="Apagar na TV"><svg class="i"><use href="#i-bksp"/></svg>Apagar</button>
+      <button data-k="ENTER" aria-label="Enter na TV"><svg class="i"><use href="#i-enter"/></svg>Enter</button>
+    </div>
+    <div class="sheet-actions">
+      <button id="btnTxtClose">Fechar</button>
+      <button class="primary" id="btnTxtSend">Enviar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ RENOMEAR TV ============ -->
+<div id="dlg" class="sheet over">
+  <div class="sheet-card">
+    <h2>Nome da TV</h2>
+    <p class="hint" id="dlgIp"></p>
+    <input type="text" id="dlgIn" placeholder="Ex.: Sala" maxlength="20" autocomplete="off" spellcheck="false">
+    <div class="sheet-actions">
+      <button id="dlgCancel">Cancelar</button>
+      <button class="primary" id="dlgSave">Salvar</button>
+    </div>
+  </div>
+</div>
+
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const homeEl=$('home'), remoteEl=$('remote'), sheetEl=$('sheet');
+const homeEl=$('home'), remoteEl=$('remote'), sheetEl=$('sheet'), pickEl=$('pickSheet'), txtEl=$('txtSheet'), dlgEl=$('dlg');
 const ipIn=$('tvIp'), btnConn=$('btnConn');
+const hasNative=()=>!!window.AppPhilco;
 
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function jget(k,fallback){try{const v=JSON.parse(lsGet(k));return v==null?fallback:v}catch(e){return fallback}}
 
 /* ---------------------------------------------------------------- teclas */
 const MAP={
 POWER:'26',MUTE:'164','1':'8','2':'9','3':'10','4':'11','5':'12','6':'13','7':'14','8':'15','9':'16','0':'7',
 GOOGLE:'219',DOT:'56',SETTINGS:'176',EXIT:'111',UP:'19',DOWN:'20',LEFT:'21',RIGHT:'22',OK:'23',BACK:'4',HOME:'3',
 VOL_UP:'24',VOL_DOWN:'25',SEARCH:'84',SOURCE:'178',CH_UP:'166',CH_DOWN:'167',INFO:'165',USB:'178',MTS:'222',CC:'175',
-PLAY:'126',PAUSE:'127',STOP:'86',REC:'130',REW:'89',PREV:'88',NEXT:'87',FF:'90',RED:'183',GREEN:'184',YELLOW:'185',BLUE:'186'
+PLAY:'126',PAUSE:'127',STOP:'86',REC:'130',REW:'89',PREV:'88',NEXT:'87',FF:'90',RED:'183',GREEN:'184',YELLOW:'185',BLUE:'186',
+BKSP:'67',ENTER:'66'
 };
 const CMD={};                       // comandos prontos (nada de montar string a cada toque)
 for(const k in MAP)CMD[k]='input keyevent '+MAP[k];
@@ -360,14 +465,17 @@ const DEFAULT_IDS=['netflix','youtube','globoplay','prime'];
 const preset=id=>PRESETS.find(p=>p.id===id);
 const defaults=()=>DEFAULT_IDS.map(id=>Object.assign({},preset(id)));
 
-function loadApps(){
-  try{
-    const a=JSON.parse(lsGet('tv_apps')||'null');
-    if(Array.isArray(a)&&a.length===4&&a.every(x=>x&&typeof x.label==='string'&&PKG_RE.test(x.pkg||'')))return a;
-  }catch(e){}
+/* cada TV guarda os próprios atalhos; TVs sem atalhos próprios herdam os antigos (ou o padrão) */
+function validApps(a){return Array.isArray(a)&&a.length===4&&a.every(x=>x&&typeof x.label==='string'&&PKG_RE.test(x.pkg||''))}
+function appsStore(){const o=jget('tv_apps_by_ip',{});return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}
+function loadAppsFor(ip){
+  const o=appsStore(); if(validApps(o[ip]))return o[ip];
+  const g=jget('tv_apps',null); if(validApps(g))return g;
   return defaults();
 }
-let apps=loadApps();
+function saveAppsFor(ip,a){const o=appsStore();o[ip]=a;lsSet('tv_apps_by_ip',JSON.stringify(o))}
+function dropAppsFor(ip){const o=appsStore();delete o[ip];lsSet('tv_apps_by_ip',JSON.stringify(o))}
+let apps=defaults();
 
 function styleOf(a){
   let s='background:'+(a.bg||CUSTOM_STYLE.bg)+';color:'+(a.fg||CUSTOM_STYLE.fg);
@@ -382,17 +490,90 @@ function renderApps(){
     box.appendChild(b);
   });
 }
-function appCmd(i){return appCmdOf(apps[i])}
 // "APP:<pacote>": o Java abre o app e tenta alternativas se a primeira falhar
 function appCmdOf(a){
   if(!a||!PKG_RE.test(a.pkg||''))return null;
   return 'APP:'+a.pkg;
 }
 
+/* nome sugerido a partir do pacote (o usuário pode trocar) */
+const SKIP=new Set(['com','org','net','br','io','tv','app','apps','android','mobile','google','androidtv','livingroom','ninja','tvapp','leanback','atve','client','main','release','www']);
+function guessLabel(pkg){
+  const p=PRESETS.find(x=>x.pkg===pkg); if(p)return p.label;
+  const parts=pkg.split('.').filter(Boolean);
+  for(let i=parts.length-1;i>=0;i--){
+    const s=parts[i];
+    if(s.length>1&&!SKIP.has(s.toLowerCase()))return (s.charAt(0).toUpperCase()+s.slice(1)).slice(0,14);
+  }
+  return parts[parts.length-1].slice(0,14);
+}
+
+/* ---------------------------------------------------------------- TVs salvas */
+const IP_RE=/^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+function loadTvs(){
+  const a=jget('tv_hist',[]);
+  return Array.isArray(a)?a.filter(x=>x&&typeof x.ip==='string'&&IP_RE.test(x.ip)).map(x=>({ip:x.ip,t:+x.t||0,name:typeof x.name==='string'?x.name:''})):[];
+}
+function saveTvs(a){lsSet('tv_hist',JSON.stringify(a.slice(0,12)))}
+function tvName(ip){const x=loadTvs().find(t=>t.ip===ip);return x?x.name:''}
+function touchTv(ip){
+  const a=loadTvs(),old=a.find(x=>x.ip===ip);
+  saveTvs([{ip:ip,t:Date.now(),name:old?old.name:''}].concat(a.filter(x=>x.ip!==ip)));
+}
+function renameTv(ip,name){saveTvs(loadTvs().map(x=>x.ip===ip?{ip:x.ip,t:x.t,name:name}:x))}
+function delTv(ip){saveTvs(loadTvs().filter(x=>x.ip!==ip));dropAppsFor(ip);renderTvs()}
+const p2=n=>String(n).padStart(2,'0');
+function fmtDate(t){
+  if(!t)return '';
+  const d=new Date(t),n=new Date();
+  const hm=p2(d.getHours())+':'+p2(d.getMinutes());
+  if(d.toDateString()===n.toDateString())return 'hoje '+hm;
+  return p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+hm;
+}
+function renderTvs(){
+  const a=loadTvs(), ul=$('hist'); ul.textContent='';
+  $('histEmpty').style.display=a.length?'none':'block';
+  a.forEach(x=>{
+    const li=document.createElement('li');
+    const b=document.createElement('button'); b.className='hitem'; b.dataset.ip=x.ip;
+    const tx=document.createElement('span'); tx.className='htx';
+    const n1=document.createElement('span'); n1.className='hname'; n1.textContent=x.name||x.ip;
+    tx.appendChild(n1);
+    if(x.name){const s=document.createElement('span'); s.className='hsub'; s.textContent=x.ip; tx.appendChild(s)}
+    const dt=document.createElement('span'); dt.className='hdate'; dt.textContent=fmtDate(x.t);
+    b.appendChild(tx); b.appendChild(dt);
+    const e=document.createElement('button'); e.className='hbtn'; e.dataset.ren=x.ip; e.setAttribute('aria-label','Dar nome a '+x.ip);
+    e.innerHTML='<svg class="i"><use href="#i-edit"/></svg>';
+    const d=document.createElement('button'); d.className='hbtn'; d.dataset.del=x.ip; d.setAttribute('aria-label','Remover '+x.ip);
+    d.innerHTML='<svg class="i"><use href="#i-x"/></svg>';
+    li.appendChild(b); li.appendChild(e); li.appendChild(d); ul.appendChild(li);
+  });
+  $('tut').open=a.length===0;   // tutorial aberto na primeira vez
+}
+$('hist').addEventListener('click',e=>{
+  const del=e.target.closest('[data-del]'); if(del){delTv(del.dataset.del);return}
+  const ren=e.target.closest('[data-ren]'); if(ren){openRename(ren.dataset.ren);return}
+  const it=e.target.closest('[data-ip]'); if(it){ipIn.value=it.dataset.ip;conectar(it.dataset.ip)}
+});
+
+/* renomear */
+let renIp='';
+function openRename(ip){
+  renIp=ip; $('dlgIn').value=tvName(ip); $('dlgIp').textContent='TV '+ip+'. Deixe em branco para mostrar só o IP.';
+  dlgEl.classList.add('on'); setTimeout(()=>$('dlgIn').focus(),60);
+}
+function closeRename(){if(document.activeElement)document.activeElement.blur();dlgEl.classList.remove('on');fit()}
+$('dlgCancel').addEventListener('click',closeRename);
+$('dlgSave').addEventListener('click',()=>{
+  renameTv(renIp,$('dlgIn').value.trim().slice(0,20));
+  closeRename(); renderTvs(); renderFound(); if(curIp===renIp)updateIpTxt();
+});
+$('dlgIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('dlgSave').click()}});
+
 /* ---------------------------------------------------------------- status */
 function cls(t){
-  if(/^(Erro|TV inacess|Digite|IP |Tecla|Interface)/.test(t))return 'err';
-  if(/^(Conectando)/.test(t))return 'busy';
+  if(/^(Erro|TV inacess|Digite|IP |Tecla|Interface|Cancelado|Nenhuma|Conecte o)/.test(t))return 'err';
+  if(/^(Conectando|Reconectando|Procurando)/.test(t))return 'busy';
   if(/^(Enviado|Conectado)/.test(t))return 'ok';
   return '';
 }
@@ -407,94 +588,108 @@ function setStatus(t){
 }
 window.setStatus=setStatus;
 
-/* ---------------------------------------------------------------- histórico */
-const IP_RE=/^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
-function loadHist(){
-  try{
-    const a=JSON.parse(lsGet('tv_hist')||'[]');
-    return Array.isArray(a)?a.filter(x=>x&&typeof x.ip==='string'&&IP_RE.test(x.ip)):[];
-  }catch(e){return[]}
-}
-function saveHist(a){lsSet('tv_hist',JSON.stringify(a.slice(0,8)))}
-function addHist(ip){const a=loadHist().filter(x=>x.ip!==ip);a.unshift({ip:ip,t:Date.now()});saveHist(a)}
-function delHist(ip){saveHist(loadHist().filter(x=>x.ip!==ip));renderHist()}
-const p2=n=>String(n).padStart(2,'0');
-function fmtDate(t){
-  const d=new Date(t),n=new Date();
-  const hm=p2(d.getHours())+':'+p2(d.getMinutes());
-  if(d.toDateString()===n.toDateString())return 'hoje '+hm;
-  return p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+hm;
-}
-function renderHist(){
-  const a=loadHist(), ul=$('hist'); ul.textContent='';
-  $('histEmpty').style.display=a.length?'none':'block';
-  a.forEach(x=>{
-    const li=document.createElement('li');
-    const b=document.createElement('button'); b.className='hitem'; b.dataset.ip=x.ip;
-    const ip=document.createElement('span'); ip.className='hip'; ip.textContent=x.ip;
-    const dt=document.createElement('span'); dt.className='hdate'; dt.textContent=fmtDate(x.t);
-    b.appendChild(ip); b.appendChild(dt);
-    const d=document.createElement('button'); d.className='hdel'; d.dataset.del=x.ip; d.setAttribute('aria-label','Remover '+x.ip);
-    d.innerHTML='<svg class="i"><use href="#i-x"/></svg>';
-    li.appendChild(b); li.appendChild(d); ul.appendChild(li);
-  });
-  $('tut').open=a.length===0;   // tutorial aberto na primeira vez
-}
-$('hist').addEventListener('click',e=>{
-  const del=e.target.closest('[data-del]');
-  if(del){delHist(del.dataset.del);return}
-  const it=e.target.closest('[data-ip]');
-  if(it){ipIn.value=it.dataset.ip;conectar(it.dataset.ip)}
-});
-
 /* ---------------------------------------------------------------- conexão */
-let curIp='', busyT=null;
+let curIp='', pendingIp='', busyT=null;
 function setBusy(b){
   btnConn.disabled=b; btnConn.textContent=b?'Conectando...':'Conectar';
+  $('btnAbort').style.display=b?'inline-flex':'none';
   clearTimeout(busyT);
-  if(b)busyT=setTimeout(()=>{setBusy(false);setStatus('Erro: sem resposta da TV. Confira se aceitou o pedido na tela dela.')},45000);
+  if(b)busyT=setTimeout(()=>{pendingIp='';setBusy(false);setStatus('Erro: sem resposta da TV. Confira se aceitou o pedido na tela dela.')},45000);
 }
-function conectar(ip){
+function conectar(ip,auto){
   ip=(ip||'').trim();
   if(!IP_RE.test(ip)){setStatus('Digite um IP válido, como 192.168.0.25');return}
-  if(!window.AppPhilco){setStatus('Erro: interface nativa ausente');return}
+  if(!hasNative()){setStatus('Erro: interface nativa ausente');return}
   ipIn.blur();
-  setBusy(true); setStatus('Conectando em '+ip+'...');
+  pendingIp=ip; setBusy(true);
+  setStatus((auto?'Reconectando em ':'Conectando em ')+(tvName(ip)||ip)+'...');
   window.AppPhilco.conectar(ip);
 }
 window.onConn=function(ok,ip,msg){
-  setBusy(false);
+  if(ip!==pendingIp)return;            // resposta de uma tentativa cancelada ou antiga
+  pendingIp=''; setBusy(false);
   if(ok){
-    curIp=ip; addHist(ip);
-    $('ipTxt').textContent=ip;
-    showScreen('remote');
-    setStatus('Conectado');
+    curIp=ip; touchTv(ip);
+    apps=loadAppsFor(ip); renderApps();
+    updateIpTxt(); showScreen('remote'); setStatus('Conectado');
   }else{
     setStatus(msg||'Erro ao conectar');
   }
 };
 btnConn.addEventListener('click',()=>conectar(ipIn.value));
+$('btnAbort').addEventListener('click',()=>{pendingIp='';setBusy(false);setStatus('Cancelado')});
 ipIn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();conectar(ipIn.value)}});
 ipIn.addEventListener('input',()=>{
   const v=ipIn.value.replace(/,/g,'.').replace(/[^0-9.]/g,'');
   if(v!==ipIn.value)ipIn.value=v;
 });
+function updateIpTxt(){
+  const n=tvName(curIp), el=$('ipTxt'); el.textContent='';
+  el.appendChild(document.createTextNode(n||curIp));
+  if(n){const s=document.createElement('small'); s.textContent=curIp; el.appendChild(s)}
+}
+
+/* ---------------------------------------------------------------- procurar TVs */
+let found=[], scanning=false, scanT=null;
+function renderFound(){
+  const ul=$('found'); ul.textContent='';
+  found.forEach(ip=>{
+    const li=document.createElement('li');
+    const b=document.createElement('button'); b.className='hitem'; b.dataset.fip=ip;
+    const tx=document.createElement('span'); tx.className='htx';
+    const n1=document.createElement('span'); n1.className='hname'; n1.textContent=tvName(ip)||ip;
+    tx.appendChild(n1);
+    if(tvName(ip)){const s=document.createElement('span'); s.className='hsub'; s.textContent=ip; tx.appendChild(s)}
+    const dt=document.createElement('span'); dt.className='hdate'; dt.textContent='Conectar';
+    b.appendChild(tx); b.appendChild(dt); li.appendChild(b); ul.appendChild(li);
+  });
+}
+$('found').addEventListener('click',e=>{
+  const it=e.target.closest('[data-fip]'); if(it){ipIn.value=it.dataset.fip;conectar(it.dataset.fip)}
+});
+function scanMsg(t){const el=$('scanSt');el.style.display='block';el.textContent=t}
+function endScan(){scanning=false;clearTimeout(scanT);$('btnScan').disabled=false}
+$('btnScan').addEventListener('click',()=>{
+  if(scanning)return;
+  if(!hasNative()||!window.AppPhilco.buscar){scanMsg('Erro: a busca precisa do app instalado no celular.');return}
+  scanning=true; found=[]; renderFound(); $('btnScan').disabled=true;
+  scanMsg('Procurando TVs na rede...');
+  scanT=setTimeout(()=>{endScan();scanMsg('A busca demorou demais. Tente de novo.')},25000);
+  window.AppPhilco.buscar();
+});
+window.onScan=function(ip){if(found.indexOf(ip)<0){found.push(ip);renderFound()}};
+window.onScanEnd=function(n,msg){
+  endScan();
+  if(msg){scanMsg(msg);return}
+  scanMsg(n===0
+    ?'Nenhum aparelho com depuração ativa encontrado. Confira se a TV está ligada, na mesma rede Wi-Fi e com a depuração ativada.'
+    :(n===1?'1 aparelho encontrado. Toque nele para conectar.':n+' aparelhos encontrados. Toque na sua TV para conectar.'));
+};
 
 /* ---------------------------------------------------------------- telas */
 function showScreen(n){
   homeEl.classList.toggle('on',n==='home');
   remoteEl.classList.toggle('on',n==='remote');
   window.scrollTo(0,0);
-  if(n==='home'){renderHist();$('hst').textContent='Digite o IP da TV para começar';$('hdot').className='dot'}
+  if(n==='home'){renderTvs();renderFound();$('hst').textContent='Digite o IP da TV para começar';$('hdot').className='dot'}
+  updateVolumeBridge();
   fit();
 }
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');
   if(!a)return;
-  if(a.dataset.act==='home')showScreen('home');
-  else if(a.dataset.act==='cfg')openSheet();
+  const act=a.dataset.act;
+  if(act==='home')showScreen('home');
+  else if(act==='cfg')openSheet();
+  else if(act==='txt')openTxt();
 });
+function topOpen(){
+  return [pickEl,dlgEl,txtEl,sheetEl].find(x=>x.classList.contains('on'))||null;
+}
 window.onBack=function(){
+  if(pickEl.classList.contains('on')){closePicker();return true}
+  if(dlgEl.classList.contains('on')){closeRename();return true}
+  if(txtEl.classList.contains('on')){closeTxt();return true}
   if(sheetEl.classList.contains('on')){closeSheet();return true}
   if(remoteEl.classList.contains('on')){showScreen('home');return true}
   return false;
@@ -503,10 +698,11 @@ window.onBack=function(){
 /* ---------------------------------------------------------------- envio de teclas */
 let lastLabel='', testIdx=-1;
 function env(k){
+  if(!hasNative()||!curIp)return;
   if(navigator.vibrate)navigator.vibrate(12);
   let cmd;
   if(k.charCodeAt(0)===65&&k.charCodeAt(1)===80&&k.charCodeAt(2)===80){      // "APP0".."APP3"
-    const i=+k.slice(3); cmd=appCmd(i); lastLabel=apps[i]?apps[i].label:k;
+    const i=+k.slice(3); cmd=appCmdOf(apps[i]); lastLabel=apps[i]?apps[i].label:k;
   }else{cmd=CMD[k]; lastLabel=k}
   if(!cmd){setStatus('Tecla sem comando: '+k);return}
   window.AppPhilco.enviar(curIp,cmd);
@@ -522,15 +718,16 @@ window.onAppFail=function(msg){
   if(sheetEl.classList.contains('on')&&testIdx>=0){
     const n=$('note'+testIdx); if(n){n.style.color='var(--err)';n.textContent=msg}
   }
+  if(txtEl.classList.contains('on'))$('txtNote').textContent=msg;
 };
 
-/* toque dispara na hora (sem esperar o click) e repete ao segurar */
+/* toque dispara na hora (sem esperar o click) e repete ao segurar; vale também para Apagar/Enter do teclado */
 let holdT=null,repT=null,cur=null;
 function stopRep(){
   clearTimeout(holdT);clearInterval(repT);holdT=repT=null;
   if(cur){cur.classList.remove('on');cur=null}
 }
-remoteEl.addEventListener('pointerdown',e=>{
+document.addEventListener('pointerdown',e=>{
   const b=e.target.closest('[data-k]');
   if(!b)return;
   e.preventDefault();
@@ -555,6 +752,36 @@ function showTab(n){
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 showTab(lsGet('tv_tab')==='media'?'media':'nums');
 
+/* ---------------------------------------------------------------- digitar na TV */
+function normText(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'')}
+function openTxt(){$('txtNote').textContent='';txtEl.classList.add('on');setTimeout(()=>$('txtIn').focus(),60)}
+function closeTxt(){if(document.activeElement)document.activeElement.blur();txtEl.classList.remove('on');fit()}
+function sendText(){
+  const raw=$('txtIn').value, t=normText(raw);
+  if(!t.trim()){$('txtNote').textContent='Digite um texto para enviar.';return}
+  if(!hasNative()||!curIp){$('txtNote').textContent='Conecte-se a uma TV primeiro.';return}
+  lastLabel='texto'; window.AppPhilco.enviar(curIp,'TEXT:'+t);
+  $('txtNote').textContent=(t.length!==raw.length?'Enviado sem acentos. ':'Enviado. ')+'Use Enter para confirmar na TV.';
+  $('txtIn').value='';
+}
+$('btnTxtSend').addEventListener('click',sendText);
+$('btnTxtClose').addEventListener('click',closeTxt);
+$('txtIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendText()}});
+
+/* ---------------------------------------------------------------- volume do celular -> TV */
+const volOn=()=>lsGet('tv_volkeys')!=='0';
+const autoOn=()=>lsGet('tv_auto')!=='0';
+function updateVolumeBridge(){
+  if(!hasNative()||!window.AppPhilco.volumeTv)return;
+  window.AppPhilco.volumeTv(remoteEl.classList.contains('on')&&volOn(),curIp);
+}
+function paintSwitches(){
+  $('swVol').classList.toggle('chk',volOn()); $('swVol').setAttribute('aria-checked',volOn());
+  $('swAuto').classList.toggle('chk',autoOn()); $('swAuto').setAttribute('aria-checked',autoOn());
+}
+$('swVol').addEventListener('click',()=>{lsSet('tv_volkeys',volOn()?'0':'1');paintSwitches();updateVolumeBridge()});
+$('swAuto').addEventListener('click',()=>{lsSet('tv_auto',autoOn()?'0':'1');paintSwitches()});
+
 /* ---------------------------------------------------------------- configurar atalhos */
 let draft=[];
 let justCustom=-1;
@@ -573,6 +800,7 @@ function renderSheet(){
       '<div class="slotHead"><span>Botão '+(i+1)+'</span><span class="prev" id="prev'+i+'"></span></div>'+
       '<select data-s="'+i+'">'+optionsHtml(a.id)+'</select>'+
       '<div class="custom'+(isCustom?' on':'')+'" id="cust'+i+'">'+
+        '<button class="btnPick" data-pick="'+i+'" style="margin-top:.55rem">Escolher na lista de apps da TV</button>'+
         '<input data-l="'+i+'" placeholder="Nome no botão" maxlength="14" autocomplete="off">'+
         '<input data-p="'+i+'" placeholder="Pacote, ex.: com.exemplo.app" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">'+
         '<button class="btnTest" data-test="'+i+'">Testar na TV</button>'+
@@ -580,12 +808,12 @@ function renderSheet(){
         '<details class="help"'+(i===justCustom?' open':'')+'>'+
           '<summary>Como descobrir o pacote do app</summary>'+
           '<ol>'+
-            '<li>No celular, abra a <b>Play Store</b> e procure o app que você quer abrir na TV.</li>'+
-            '<li>Abra a página do app e olhe o endereço dela (no navegador, em <code>play.google.com/store/apps/details?id=</code>). O texto depois de <b>id=</b> é o pacote. Exemplo: <code>com.spotify.tv.android</code>.</li>'+
-            '<li>Copie esse texto, cole no campo <b>Pacote</b> acima e escreva um <b>nome</b> curto para o botão.</li>'+
-            '<li>Toque em <b>Testar na TV</b>. Se o app abrir, é só tocar em <b>Salvar</b>.</li>'+
+            '<li>A forma mais fácil: toque em <b>Escolher na lista de apps da TV</b>, acima. Ele mostra o que está instalado na TV.</li>'+
+            '<li>Se o app não aparecer, abra a <b>Play Store</b> no celular e procure o app.</li>'+
+            '<li>Olhe o endereço da página do app (<code>play.google.com/store/apps/details?id=</code>). O texto depois de <b>id=</b> é o pacote. Exemplo: <code>com.spotify.tv.android</code>.</li>'+
+            '<li>Cole no campo <b>Pacote</b>, escreva um <b>nome</b> curto e toque em <b>Testar na TV</b>. Se o app abrir, toque em <b>Salvar</b>.</li>'+
           '</ol>'+
-          '<p class="tip">Atenção: alguns apps têm uma versão própria para TV, com pacote diferente do celular. Exemplo: o YouTube é <code>com.google.android.youtube</code> no celular e <code>com.google.android.youtube.tv</code> na TV. Se não abrir, procure a versão "para Android TV" do app. O app precisa estar instalado na TV.</p>'+
+          '<p class="tip">Atenção: alguns apps têm uma versão própria para TV, com pacote diferente do celular. Exemplo: o YouTube é <code>com.google.android.youtube</code> no celular e <code>com.google.android.youtube.tv</code> na TV. O app precisa estar instalado na TV.</p>'+
         '</details>'+
       '</div><div class="err" id="err'+i+'"></div>';
     box.appendChild(d);
@@ -617,10 +845,26 @@ $('slots').addEventListener('input',e=>{
 $('slots').addEventListener('focusin',e=>{
   if(e.target.tagName==='INPUT')setTimeout(()=>e.target.scrollIntoView({block:'center'}),250);
 });
+$('slots').addEventListener('click',e=>{
+  const pk=e.target.closest('[data-pick]');
+  if(pk){openPicker(+pk.dataset.pick);return}
+  const t=e.target.closest('[data-test]'); if(!t)return;
+  const i=+t.dataset.test, note=$('note'+i), err=$('err'+i);
+  note.textContent=''; err.textContent='';
+  const cmd=appCmdOf(draft[i]);
+  if(!cmd){err.textContent='Pacote inválido. Use letras, números e pontos, como com.exemplo.app';return}
+  if(!hasNative()||!curIp){err.textContent='Conecte-se a uma TV antes de testar.';return}
+  lastLabel=draft[i].label||'app'; testIdx=i;
+  window.AppPhilco.enviar(curIp,cmd);
+  note.style.color='var(--dim)';
+  note.textContent='Abrindo na TV...';
+});
 function openSheet(){
   draft=apps.map(a=>Object.assign({},a));
   justCustom=-1; testIdx=-1;
-  renderSheet(); sheetEl.classList.add('on');
+  const n=tvName(curIp);
+  $('sheetTv').textContent='Estes atalhos valem para a TV "'+(n?n+' ('+curIp+')':curIp)+'". Cada TV guarda os seus. Escolha qual app cada botão abre.';
+  paintSwitches(); renderSheet(); sheetEl.classList.add('on');
 }
 function closeSheet(){
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
@@ -641,23 +885,55 @@ $('btnSave').addEventListener('click',()=>{
     return;
   }
   apps=draft.map(a=>Object.assign({},a,{label:a.label.trim()}));
-  lsSet('tv_apps',JSON.stringify(apps));
+  saveAppsFor(curIp,apps);
   renderApps(); closeSheet();
   setStatus('Atalhos de apps salvos');
 });
-$('slots').addEventListener('click',e=>{
-  const t=e.target.closest('[data-test]'); if(!t)return;
-  const i=+t.dataset.test, note=$('note'+i), err=$('err'+i);
-  note.textContent=''; err.textContent='';
-  const cmd=appCmdOf(draft[i]);
-  if(!cmd){err.textContent='Pacote inválido. Use letras, números e pontos, como com.exemplo.app';return}
-  if(!window.AppPhilco||!curIp){err.textContent='Conecte-se a uma TV antes de testar.';return}
-  lastLabel=draft[i].label||'app'; testIdx=i;
-  window.AppPhilco.enviar(curIp,cmd);
-  note.style.color='var(--dim)';
-  note.textContent='Abrindo na TV...';
-});
 sheetEl.addEventListener('click',e=>{if(e.target===sheetEl)closeSheet()});
+
+/* ---------------------------------------------------------------- lista de apps da TV */
+let pickIdx=-1, pickAll=[];
+function openPicker(i){
+  if(!hasNative()||!window.AppPhilco.listarApps||!curIp){$('err'+i).textContent='Conecte-se a uma TV antes de listar os apps.';return}
+  pickIdx=i; pickAll=[]; $('pickSearch').value=''; $('pickList').textContent='';
+  $('pickSt').textContent='Buscando apps na TV...';
+  pickEl.classList.add('on');
+  window.AppPhilco.listarApps(curIp);
+}
+function closePicker(){if(document.activeElement)document.activeElement.blur();pickEl.classList.remove('on');fit()}
+window.onApps=function(list){
+  if(!pickEl.classList.contains('on'))return;
+  pickAll=(list||[]).filter(p=>PKG_RE.test(p)).map(p=>({pkg:p,label:guessLabel(p)}))
+    .sort((a,b)=>a.label.localeCompare(b.label)||a.pkg.localeCompare(b.pkg));
+  renderPick();
+};
+window.onAppsFail=function(msg){if(pickEl.classList.contains('on'))$('pickSt').textContent=msg};
+function renderPick(){
+  const q=$('pickSearch').value.trim().toLowerCase(), ul=$('pickList'); ul.textContent='';
+  const items=pickAll.filter(x=>!q||x.label.toLowerCase().includes(q)||x.pkg.toLowerCase().includes(q));
+  $('pickSt').textContent=pickAll.length
+    ?(items.length+(items.length===1?' app':' apps')+(q?(items.length===1?' encontrado':' encontrados'):' na TV'))
+    :'Nenhum app encontrado. Use o nome do pacote.';
+  items.forEach(x=>{
+    const li=document.createElement('li'), b=document.createElement('button');
+    b.dataset.pk=x.pkg;
+    const n=document.createElement('span'); n.className='pn'; n.textContent=x.label;
+    const p=document.createElement('span'); p.className='pp'; p.textContent=x.pkg;
+    b.appendChild(n); b.appendChild(p); li.appendChild(b); ul.appendChild(li);
+  });
+}
+$('pickSearch').addEventListener('input',renderPick);
+$('pickList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-pk]'); if(!b||pickIdx<0)return;
+  const pkg=b.dataset.pk, known=PRESETS.find(p=>p.pkg===pkg);
+  draft[pickIdx]=known?Object.assign({},known,{id:known.id}):{id:'custom',label:guessLabel(pkg),pkg:pkg,bg:CUSTOM_STYLE.bg,fg:CUSTOM_STYLE.fg};
+  const keep=pickIdx; closePicker(); justCustom=-1; renderSheet();
+  const n=$('note'+keep); if(n){n.style.color='var(--dim)';n.textContent='App escolhido. Toque em Testar na TV e depois em Salvar.'}
+});
+$('btnPickClose').addEventListener('click',closePicker);
+pickEl.addEventListener('click',e=>{if(e.target===pickEl)closePicker()});
+txtEl.addEventListener('click',e=>{if(e.target===txtEl)closeTxt()});
+dlgEl.addEventListener('click',e=>{if(e.target===dlgEl)closeRename()});
 
 /* ---------------------------------------------------------------- escala */
 /* cabe na tela do celular sem esmagar nem cortar (altura de referência = 46 unidades) */
@@ -678,9 +954,17 @@ function fit(){
 window.addEventListener('resize',fit);
 document.addEventListener('focusout',()=>setTimeout(fit,150));
 
+/* ---------------------------------------------------------------- início */
 renderApps();
-renderHist();
+renderTvs();
+paintSwitches();
 fit();
+// reconecta sozinho na última TV usada (dá para desligar em Configurações)
+(function autoConnect(){
+  const a=loadTvs();
+  if(!a.length||!autoOn()||!hasNative())return;
+  setTimeout(()=>conectar(a[0].ip,true),250);
+})();
 </script>
 </body>
 </html>
