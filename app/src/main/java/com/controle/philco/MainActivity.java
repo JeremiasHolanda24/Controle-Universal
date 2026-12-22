@@ -76,7 +76,45 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** A TV não foi alcançada; a mensagem já diz o motivo provável, em português simples. */
     private static final class TvInacessivelException extends Exception {
+        TvInacessivelException(String mensagem) {
+            super(mensagem);
+        }
+    }
+
+    static final String MSG_SEM_WIFI =
+        "Erro: o celular está sem Wi-Fi. Conecte na mesma rede da TV e tente de novo.";
+    static final String MSG_ADB_DESLIGADO =
+        "Erro: a TV está na rede, mas a depuração por Wi-Fi está desligada. "
+        + "Ative em Configurações > Opções do desenvolvedor > Depuração USB/ADB.";
+    static final String MSG_NAO_ACHEI =
+        "Erro: não achei a TV nesse IP. Confira se o IP está certo, se o celular está na "
+        + "mesma rede Wi-Fi e se a TV está ligada (não em standby).";
+    static final String MSG_NAO_AUTORIZOU =
+        "Erro: a TV não autorizou este celular. Olhe a tela da TV, toque em Permitir "
+        + "(marque \"Sempre permitir\") e tente de novo.";
+
+    /** Traduz uma falha de rede ao abrir a porta ADB para uma mensagem que explica o que fazer. */
+    static String motivoSemConexao(Throwable e) {
+        String m = e.getMessage() == null ? "" : e.getMessage().toLowerCase(java.util.Locale.ROOT);
+        if (e instanceof java.net.ConnectException && m.contains("refused")) {
+            return MSG_ADB_DESLIGADO;
+        }
+        if (m.contains("network is unreachable") || m.contains("enetunreach")) {
+            return MSG_SEM_WIFI;
+        }
+        return MSG_NAO_ACHEI;
+    }
+
+    /** Falha depois de conectar: normalmente é a TV esperando (ou negando) a autorização. */
+    static String motivoDepoisDeConectar(Throwable e) {
+        String m = e.getMessage() == null ? "" : e.getMessage().toLowerCase(java.util.Locale.ROOT);
+        if (m.contains("auth") || m.contains("closed") || m.contains("reset")
+                || m.contains("broken pipe") || m.contains("timed out") || m.contains("eof")) {
+            return MSG_NAO_AUTORIZOU;
+        }
+        return "Erro: " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
     }
 
     private final LinkedBlockingQueue<Tarefa> fila = new LinkedBlockingQueue<>();
@@ -172,12 +210,11 @@ public class MainActivity extends Activity {
                 }
             } catch (TvInacessivelException e) {
                 descartarEnvios();
-                falha(t, "TV inacessível. Confira o IP, o Wi-Fi e se ela está ligada (não em standby).");
+                falha(t, e.getMessage());
             } catch (Exception e) {
                 fecharConexao();
                 descartarEnvios();
-                String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-                falha(t, "Erro: " + msg);
+                falha(t, motivoDepoisDeConectar(e));
             }
         }
     }
@@ -373,8 +410,9 @@ public class MainActivity extends Activity {
             return;
         }
         fecharConexao();
-        if (!alcancavel(ip, TIMEOUT_REDE_MS)) {
-            throw new TvInacessivelException();
+        IOException semConexao = testarPorta(ip, TIMEOUT_REDE_MS);
+        if (semConexao != null) {
+            throw new TvInacessivelException(motivoSemConexao(semConexao));
         }
         js("window.setStatus&&window.setStatus("
             + JSONObject.quote("Conectando em " + ip + "... aceite o pedido na TV") + ")");
@@ -388,13 +426,20 @@ public class MainActivity extends Activity {
         ipAtual = ip;
     }
 
-    private static boolean alcancavel(String ip, int timeoutMs) {
+    /** Null se a porta ADB abriu; senão, o erro de rede (para explicar o motivo). */
+    private static IOException testarPorta(String ip, int timeoutMs) {
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress(ip, PORTA), timeoutMs);
-            return true;
-        } catch (IOException | IllegalArgumentException e) {
-            return false;
+            return null;
+        } catch (IOException e) {
+            return e;
+        } catch (IllegalArgumentException e) {
+            return new IOException("ip invalido");
         }
+    }
+
+    private static boolean alcancavel(String ip, int timeoutMs) {
+        return testarPorta(ip, timeoutMs) == null;
     }
 
     private void fecharConexao() {
