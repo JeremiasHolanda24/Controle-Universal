@@ -2,6 +2,7 @@ package com.controle.philco;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
@@ -10,10 +11,26 @@ import dadb.AdbKeyPair;
 import dadb.Dadb;
 import java.io.File;
 import java.io.IOException;
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.InterfaceAddress;
+import java.net.NetworkInterface;
 import java.net.Socket;
-import java.util.regex.Pattern;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.ExecutorCompletionService;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -24,18 +41,28 @@ import org.json.JSONObject;
  *  - teclas pendentes são juntadas num único "input keyevent A B C" (um só processo na TV);
  *  - se a conexão cair, reconecta sozinho e repete o comando uma vez;
  *  - se a TV não responder, falha em ~2,5 s e descarta o que estava na fila.
+ *
+ * A busca de TVs na rede roda em threads à parte e não atrapalha os comandos.
  */
 public class MainActivity extends Activity {
 
     private static final int PORTA = 5555;
     private static final int TIMEOUT_REDE_MS = 2500;
+    private static final int TIMEOUT_BUSCA_MS = 600;
     private static final int MAX_JUNTAR = 24;
+    private static final int MAX_TEXTO = 300;
     private static final String TECLA = "input keyevent ";
-    private static final String APP = "APP:";   // "APP:<pacote>" = abrir um app
+    private static final String APP = "APP:";     // "APP:<pacote>" = abrir um app
+    private static final String TEXTO = "TEXT:";  // "TEXT:<texto>" = digitar na TV
     private static final Pattern PACOTE = Pattern.compile("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$");
+    private static final Pattern LINHA_COMPONENTE =
+        Pattern.compile("^\\s*([A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)+)/\\S+\\s*$");
+    private static final Pattern LINHA_PACOTE =
+        Pattern.compile("^package:([A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)+)\\s*$");
 
     private static final int CONECTAR = 0;
     private static final int ENVIAR = 1;
+    private static final int LISTAR = 2;
 
     private static final class Tarefa {
         final int tipo;
@@ -59,6 +86,12 @@ public class MainActivity extends Activity {
     // Só a thread "worker" mexe nestes dois campos.
     private Dadb dadb = null;
     private String ipAtual = "";
+
+    // Teclas de volume do celular -> TV (ligado pela página enquanto o controle está aberto).
+    private volatile boolean volumeTv = false;
+    private volatile String volumeIp = "";
+
+    private final AtomicBoolean buscando = new AtomicBoolean(false);
 
     private WebView webView;
 
@@ -89,6 +122,22 @@ public class MainActivity extends Activity {
             public void enviar(String ip, String comando) {
                 fila.offer(new Tarefa(ENVIAR, ip, comando));
             }
+
+            @JavascriptInterface
+            public void listarApps(String ip) {
+                fila.offer(new Tarefa(LISTAR, ip, ""));
+            }
+
+            @JavascriptInterface
+            public void buscar() {
+                buscarTvs();
+            }
+
+            @JavascriptInterface
+            public void volumeTv(boolean ativar, String ip) {
+                volumeIp = ip == null ? "" : ip;
+                volumeTv = ativar;
+            }
         }, "AppPhilco");
 
         webView.loadUrl("file:///android_asset/index.html");
@@ -111,6 +160,8 @@ public class MainActivity extends Activity {
             try {
                 if (t.tipo == CONECTAR) {
                     conectarETestar(t.ip);
+                } else if (t.tipo == LISTAR) {
+                    listarApps(t.ip);
                 } else {
                     String erro = enviar(t.ip, juntarTeclas(t));
                     if (erro == null) {
@@ -156,10 +207,13 @@ public class MainActivity extends Activity {
     }
 
     private void falha(Tarefa t, String msg) {
+        String q = JSONObject.quote(msg);
         if (t.tipo == CONECTAR) {
-            js("window.onConn&&window.onConn(false," + JSONObject.quote(t.ip) + "," + JSONObject.quote(msg) + ")");
+            js("window.onConn&&window.onConn(false," + JSONObject.quote(t.ip) + "," + q + ")");
+        } else if (t.tipo == LISTAR) {
+            js("window.onAppsFail&&window.onAppsFail(" + q + ")");
         } else {
-            js("window.setStatus&&window.setStatus(" + JSONObject.quote(msg) + ")");
+            js("window.setStatus&&window.setStatus(" + q + ")");
         }
     }
 
@@ -188,6 +242,13 @@ public class MainActivity extends Activity {
         garantirConexao(ip);
         if (comando.startsWith(APP)) {
             return abrirApp(comando.substring(APP.length()));
+        }
+        if (comando.startsWith(TEXTO)) {
+            String c = comandoTexto(comando.substring(TEXTO.length()));
+            if (c != null) {
+                dadb.shell(c);
+            }
+            return null;
         }
         dadb.shell(comando);
         return null;
@@ -231,12 +292,88 @@ public class MainActivity extends Activity {
         return "O app " + pacote + " não está instalado na TV. Confira o pacote (a versão da TV pode ser outra).";
     }
 
+    /**
+     * "input text" só aceita ASCII: ignora o resto, troca espaço por %s e protege as aspas.
+     * Devolve null se não sobrar nada para digitar.
+     */
+    static String comandoTexto(String texto) {
+        StringBuilder sb = new StringBuilder("input text '");
+        int n = 0;
+        for (int i = 0; i < texto.length() && n < MAX_TEXTO; i++) {
+            char c = texto.charAt(i);
+            if (c < 32 || c > 126) {
+                continue;
+            }
+            if (c == ' ') {
+                sb.append("%s");
+            } else if (c == '\'') {
+                sb.append("'\\''");
+            } else {
+                sb.append(c);
+            }
+            n++;
+        }
+        if (n == 0) {
+            return null;
+        }
+        return sb.append('\'').toString();
+    }
+
+    // ------------------------------------------------------- apps da TV
+
+    private void listarApps(String ip) throws Exception {
+        List<String> pacotes;
+        try {
+            garantirConexao(ip);
+            pacotes = consultarApps();
+        } catch (TvInacessivelException e) {
+            throw e;
+        } catch (Exception e) {
+            fecharConexao();
+            garantirConexao(ip);
+            pacotes = consultarApps();
+        }
+        JSONArray arr = new JSONArray();
+        for (String p : pacotes) {
+            arr.put(p);
+        }
+        js("window.onApps&&window.onApps(" + arr.toString() + ")");
+    }
+
+    /** Apps que aparecem no menu da TV (LEANBACK) ou na lista comum (LAUNCHER). */
+    private List<String> consultarApps() throws Exception {
+        Set<String> set = new TreeSet<>();
+        String q = "pm query-activities --brief -a android.intent.action.MAIN -c android.intent.category.";
+        coletar(saida(q + "LEANBACK_LAUNCHER"), set);
+        coletar(saida(q + "LAUNCHER"), set);
+        if (set.isEmpty()) {
+            coletar(saida("pm list packages -3"), set);   // plano B: apps instalados pelo usuário
+        }
+        return new ArrayList<>(set);
+    }
+
+    private static void coletar(String texto, Set<String> destino) {
+        for (String linha : texto.split("\\r?\\n")) {
+            Matcher m = LINHA_COMPONENTE.matcher(linha);
+            if (m.matches()) {
+                destino.add(m.group(1));
+                continue;
+            }
+            m = LINHA_PACOTE.matcher(linha);
+            if (m.matches()) {
+                destino.add(m.group(1));
+            }
+        }
+    }
+
+    // ------------------------------------------------------- conexão
+
     private void garantirConexao(String ip) throws Exception {
         if (dadb != null && ip.equals(ipAtual)) {
             return;
         }
         fecharConexao();
-        if (!alcancavel(ip)) {
+        if (!alcancavel(ip, TIMEOUT_REDE_MS)) {
             throw new TvInacessivelException();
         }
         js("window.setStatus&&window.setStatus("
@@ -251,9 +388,9 @@ public class MainActivity extends Activity {
         ipAtual = ip;
     }
 
-    private boolean alcancavel(String ip) {
+    private static boolean alcancavel(String ip, int timeoutMs) {
         try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress(ip, PORTA), TIMEOUT_REDE_MS);
+            s.connect(new InetSocketAddress(ip, PORTA), timeoutMs);
             return true;
         } catch (IOException | IllegalArgumentException e) {
             return false;
@@ -271,6 +408,101 @@ public class MainActivity extends Activity {
         ipAtual = "";
     }
 
+    // --------------------------------------------------- busca de TVs
+
+    /** Procura, na rede Wi-Fi do celular (até uma /24), aparelhos com a porta do ADB aberta. */
+    private void buscarTvs() {
+        if (!buscando.compareAndSet(false, true)) {
+            return;
+        }
+        Thread t = new Thread(() -> {
+            int achadas = 0;
+            ExecutorService pool = null;
+            try {
+                List<String> alvos = alvosDaRede();
+                if (alvos.isEmpty()) {
+                    fimBusca(0, "Conecte o celular ao Wi-Fi para procurar TVs.");
+                    return;
+                }
+                pool = Executors.newFixedThreadPool(48);
+                ExecutorCompletionService<String> cs = new ExecutorCompletionService<>(pool);
+                for (final String ip : alvos) {
+                    cs.submit(() -> alcancavel(ip, TIMEOUT_BUSCA_MS) ? ip : "");
+                }
+                for (int i = 0; i < alvos.size(); i++) {
+                    String ip = cs.take().get();
+                    if (!ip.isEmpty()) {
+                        achadas++;
+                        js("window.onScan&&window.onScan(" + JSONObject.quote(ip) + ")");
+                    }
+                }
+                fimBusca(achadas, "");
+            } catch (Exception e) {
+                fimBusca(achadas, "Erro ao procurar: "
+                    + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()));
+            } finally {
+                if (pool != null) {
+                    pool.shutdownNow();
+                }
+                buscando.set(false);
+            }
+        }, "tv-busca");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void fimBusca(int n, String msg) {
+        js("window.onScanEnd&&window.onScanEnd(" + n + "," + JSONObject.quote(msg) + ")");
+    }
+
+    /** Endereços da mesma rede do celular (prefere a interface wlan), no máximo 254 por vez. */
+    private static List<String> alvosDaRede() throws Exception {
+        Enumeration<NetworkInterface> en = NetworkInterface.getNetworkInterfaces();
+        if (en == null) {
+            return new ArrayList<>();
+        }
+        List<NetworkInterface> interfaces = Collections.list(en);
+        for (int passo = 0; passo < 2; passo++) {
+            for (NetworkInterface ni : interfaces) {
+                boolean wlan = ni.getName() != null && ni.getName().startsWith("wlan");
+                if (!ni.isUp() || ni.isLoopback() || (passo == 0 && !wlan)) {
+                    continue;
+                }
+                for (InterfaceAddress ia : ni.getInterfaceAddresses()) {
+                    InetAddress a = ia.getAddress();
+                    if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress()) {
+                        continue;
+                    }
+                    byte[] b = a.getAddress();
+                    int meu = ((b[0] & 255) << 24) | ((b[1] & 255) << 16) | ((b[2] & 255) << 8) | (b[3] & 255);
+                    List<String> out = enderecosDaRede(meu, ia.getNetworkPrefixLength());
+                    if (!out.isEmpty()) {
+                        return out;
+                    }
+                }
+            }
+        }
+        return new ArrayList<>();
+    }
+
+    /** Todos os endereços de host da rede do celular, limitada a uma /24 (e sem o próprio celular). */
+    static List<String> enderecosDaRede(int meu, int prefixoReal) {
+        int prefixo = Math.max(24, prefixoReal);
+        int mascara = prefixo >= 32 ? -1 : (-1 << (32 - prefixo));
+        int rede = meu & mascara;
+        int total = prefixo >= 32 ? 1 : (1 << (32 - prefixo));
+        List<String> out = new ArrayList<>();
+        for (int i = 1; i < total - 1; i++) {
+            int ip = rede + i;
+            if (ip == meu) {
+                continue;
+            }
+            out.add(((ip >>> 24) & 255) + "." + ((ip >>> 16) & 255) + "."
+                + ((ip >>> 8) & 255) + "." + (ip & 255));
+        }
+        return out;
+    }
+
     // ------------------------------------------------------------ ponte JS
 
     private void js(String codigo) {
@@ -281,7 +513,22 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Botão "voltar" do Android: o app decide (fecha sheet, volta ao início) ou sai. */
+    /** Teclas de volume do celular viram volume da TV enquanto o controle está aberto. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        int k = event.getKeyCode();
+        if (volumeTv && !volumeIp.isEmpty()
+                && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                fila.offer(new Tarefa(ENVIAR, volumeIp,
+                    TECLA + (k == KeyEvent.KEYCODE_VOLUME_UP ? "24" : "25")));
+            }
+            return true;   // não mexe no volume do celular
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    /** Botão "voltar" do Android: o app decide (fecha janela, volta ao início) ou sai. */
     @Override
     public void onBackPressed() {
         webView.evaluateJavascript("(window.onBack?window.onBack():false)", valor -> {
