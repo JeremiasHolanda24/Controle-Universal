@@ -221,7 +221,8 @@ public class MainActivity extends Activity {
 
     /** Junta teclas consecutivas já na fila num único comando (um só processo "input" na TV). */
     private String juntarTeclas(Tarefa primeira) {
-        if (!primeira.cmd.startsWith(TECLA)) {
+        // "--longpress" vale para todas as teclas do mesmo comando: nunca junta com outras
+        if (!primeira.cmd.startsWith(TECLA) || primeira.cmd.contains("--")) {
             return primeira.cmd;
         }
         StringBuilder sb = new StringBuilder(primeira.cmd);
@@ -229,7 +230,7 @@ public class MainActivity extends Activity {
         while (n < MAX_JUNTAR) {
             Tarefa prox = fila.peek();
             if (prox == null || prox.tipo != ENVIAR || !prox.ip.equals(primeira.ip)
-                    || !prox.cmd.startsWith(TECLA)) {
+                    || !prox.cmd.startsWith(TECLA) || prox.cmd.contains("--")) {
                 break;
             }
             fila.poll();

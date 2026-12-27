@@ -199,6 +199,7 @@ button[disabled]{opacity:.55}
 .btnPick{margin-top:0;margin-bottom:.1rem;background:var(--acc);color:#fff}
 
 html[data-theme=light] .apps button{box-shadow:inset 0 0 0 1px #00000026}
+.lp{box-shadow:inset 0 0 0 .18rem var(--acc)}
 /* aparência */
 .opt.col{flex-direction:column;align-items:stretch}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.25rem;background:var(--shell);border-radius:.8rem;padding:.2rem;margin-top:.45rem}
@@ -418,6 +419,10 @@ html.big .config .swap{height:2.3rem;font-size:.9rem}
       <button class="sw" id="swVol" role="switch" aria-label="Volume do celular controla a TV"></button>
     </div>
     <div class="opt">
+      <div class="optTx"><b>Segurar o botão envia toque longo</b><span>Segure meio segundo e a TV recebe um toque longo (ex.: segurar Power abre o menu de desligar). O toque rápido passa a sair ao soltar o dedo. Setas, volume e canal continuam repetindo ao segurar.</span></div>
+      <button class="sw" id="swLp" role="switch" aria-label="Segurar o botão envia toque longo"></button>
+    </div>
+    <div class="opt">
       <div class="optTx"><b>Conectar sozinho ao abrir</b><span>Ao abrir o app, reconecta na última TV usada.</span></div>
       <button class="sw" id="swAuto" role="switch" aria-label="Conectar sozinho ao abrir"></button>
     </div>
@@ -513,7 +518,8 @@ PLAY:'126',PAUSE:'127',STOP:'86',REC:'130',REW:'89',PREV:'88',NEXT:'87',FF:'90',
 BKSP:'67',ENTER:'66',SPACE:'62'
 };
 const CMD={};                       // comandos prontos (nada de montar string a cada toque)
-for(const k in MAP)CMD[k]='input keyevent '+MAP[k];
+const LONG={};                      // toque longo: "--longpress" mantém a tecla pressionada na TV
+for(const k in MAP){CMD[k]='input keyevent '+MAP[k];LONG[k]='input keyevent --longpress '+MAP[k]}
 
 /* ---------------------------------------------------------------- apps */
 const PRESETS=[
@@ -779,6 +785,12 @@ function env(k){
   if(!cmd){setStatus('Tecla sem comando: '+k);return}
   window.AppPhilco.enviar(curIp,cmd);
 }
+function envLong(k){
+  if(!hasNative()||!curIp||!LONG[k])return;
+  if(navigator.vibrate)navigator.vibrate([25,40,25]);
+  lastLabel=k+' (segurado)';
+  window.AppPhilco.enviar(curIp,LONG[k]);
+}
 window.onSent=function(){
   setStatus('Enviado: '+lastLabel);
   if(sheetEl.classList.contains('on')&&testIdx>=0){
@@ -794,7 +806,16 @@ window.onAppFail=function(msg){
 };
 
 /* toque dispara na hora (sem esperar o click) e repete ao segurar; vale também para Apagar/Enter do teclado */
-let holdT=null,repT=null,cur=null;
+let holdT=null,repT=null,cur=null,lp=null;
+const LP_MS=550;
+const lpOn=()=>lsGet('tv_longpress')!=='0';
+function endLP(send){
+  if(!lp)return;
+  clearTimeout(lp.t);
+  const x=lp; lp=null;
+  x.b.classList.remove('lp');
+  if(send&&!x.fired)env(x.k);        // soltou antes do tempo: é um toque normal, enviado ao soltar
+}
 function stopRep(){
   clearTimeout(holdT);clearInterval(repT);holdT=repT=null;
   if(cur){cur.classList.remove('on');cur=null}
@@ -806,12 +827,19 @@ document.addEventListener('pointerdown',e=>{
   stopRep();
   cur=b;b.classList.add('on');
   const k=b.dataset.k;
+  if(!b.hasAttribute('data-rep')&&LONG[k]&&lpOn()){
+    endLP(false);
+    const x=lp={b:b,k:k,fired:false,t:0};
+    x.t=setTimeout(()=>{x.fired=true;b.classList.add('lp');envLong(k)},LP_MS);
+    return;                           // o toque curto sai ao soltar; o longo sai após 0,55 s
+  }
   env(k);
   if(b.hasAttribute('data-rep')){
     holdT=setTimeout(()=>{repT=setInterval(()=>env(k),170)},400);
   }
 });
-['pointerup','pointercancel','blur'].forEach(ev=>window.addEventListener(ev,stopRep));
+window.addEventListener('pointerup',()=>{endLP(true);stopRep()});
+['pointercancel','blur'].forEach(ev=>window.addEventListener(ev,()=>{endLP(false);stopRep()}));
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* abas 123 / Mídia */
@@ -852,6 +880,7 @@ function updateVolumeBridge(){
 }
 function paintSwitches(){
   $('swVol').classList.toggle('chk',volOn()); $('swVol').setAttribute('aria-checked',volOn());
+  $('swLp').classList.toggle('chk',lpOn()); $('swLp').setAttribute('aria-checked',lpOn());
   $('swAuto').classList.toggle('chk',autoOn()); $('swAuto').setAttribute('aria-checked',autoOn());
 }
 const themeMode=()=>lsGet('tv_theme')||'dark';
@@ -872,6 +901,7 @@ $('segTheme').addEventListener('click',e=>{const b=e.target.closest('button');if
 $('segSize').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lsSet('tv_size',b.dataset.v==='big'?'big':'normal');applyLook()});
 if(darkMQ&&darkMQ.addEventListener)darkMQ.addEventListener('change',()=>{if(themeMode()==='auto')applyLook()});
 $('swVol').addEventListener('click',()=>{lsSet('tv_volkeys',volOn()?'0':'1');paintSwitches();updateVolumeBridge()});
+$('swLp').addEventListener('click',()=>{lsSet('tv_longpress',lpOn()?'0':'1');paintSwitches()});
 $('swAuto').addEventListener('click',()=>{lsSet('tv_auto',autoOn()?'0':'1');paintSwitches()});
 
 /* ---------------------------------------------------------------- configurar atalhos */
