@@ -1,6 +1,9 @@
 package com.controle.philco;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
@@ -63,6 +66,7 @@ public class MainActivity extends Activity {
     private static final int CONECTAR = 0;
     private static final int ENVIAR = 1;
     private static final int LISTAR = 2;
+    private static final int DIAG = 3;
 
     private static final class Tarefa {
         final int tipo;
@@ -167,6 +171,24 @@ public class MainActivity extends Activity {
             }
 
             @JavascriptInterface
+            public void diagnostico(String ip) {
+                fila.offer(new Tarefa(DIAG, ip, ""));
+            }
+
+            @JavascriptInterface
+            public void copiar(String texto) {
+                runOnUiThread(() -> {
+                    try {
+                        ClipboardManager cm =
+                            (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                        cm.setPrimaryClip(ClipData.newPlainText("diagnostico", texto));
+                    } catch (RuntimeException ignorar) {
+                        // sem área de transferência: o texto continua selecionável na tela
+                    }
+                });
+            }
+
+            @JavascriptInterface
             public void buscar() {
                 buscarTvs();
             }
@@ -200,6 +222,8 @@ public class MainActivity extends Activity {
                     conectarETestar(t.ip);
                 } else if (t.tipo == LISTAR) {
                     listarApps(t.ip);
+                } else if (t.tipo == DIAG) {
+                    diagnosticar(t.ip);
                 } else {
                     String erro = enviar(t.ip, juntarTeclas(t));
                     if (erro == null) {
@@ -250,6 +274,8 @@ public class MainActivity extends Activity {
             js("window.onConn&&window.onConn(false," + JSONObject.quote(t.ip) + "," + q + ")");
         } else if (t.tipo == LISTAR) {
             js("window.onAppsFail&&window.onAppsFail(" + q + ")");
+        } else if (t.tipo == DIAG) {
+            js("window.onDiag&&window.onDiag(" + JSONObject.quote("ERRO: " + msg) + ")");
         } else {
             js("window.setStatus&&window.setStatus(" + q + ")");
         }
@@ -355,6 +381,40 @@ public class MainActivity extends Activity {
             return null;
         }
         return sb.append('\'').toString();
+    }
+
+    // ------------------------------------------------------- diagnóstico
+
+    /** Só leitura: nada aqui aperta tecla, instala ou muda configuração da TV. */
+    private static final String ROTEIRO_DIAGNOSTICO =
+        "echo '== TV =='; "
+        + "getprop ro.product.manufacturer; getprop ro.product.model; "
+        + "echo \"Android $(getprop ro.build.version.release) (API $(getprop ro.build.version.sdk))\"; "
+        + "echo '== usuario =='; id; "
+        + "echo '== comando input (opcoes de keyevent) =='; "
+        + "input 2>&1 | grep -i keyevent; "
+        + "echo '== dispositivos de entrada =='; "
+        + "for f in /dev/input/event*; do "
+        + "if [ -w \"$f\" ]; then echo \"$f gravavel\"; "
+        + "elif [ -r \"$f\" ]; then echo \"$f somente-leitura\"; "
+        + "else echo \"$f sem-acesso\"; fi; done; "
+        + "echo '== teclas por dispositivo =='; "
+        + "getevent -lp 2>&1 | grep -E 'add device|name:|KEY_ENTER|KEY_OK|KEY_SELECT|"
+        + "denied|could not|not found' | head -60";
+
+    private void diagnosticar(String ip) throws Exception {
+        String texto;
+        try {
+            garantirConexao(ip);
+            texto = dadb.shell(ROTEIRO_DIAGNOSTICO).getAllOutput();
+        } catch (TvInacessivelException e) {
+            throw e;
+        } catch (Exception e) {
+            fecharConexao();
+            garantirConexao(ip);
+            texto = dadb.shell(ROTEIRO_DIAGNOSTICO).getAllOutput();
+        }
+        js("window.onDiag&&window.onDiag(" + JSONObject.quote(texto) + ")");
     }
 
     // ------------------------------------------------------- apps da TV

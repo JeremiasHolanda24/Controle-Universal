@@ -200,6 +200,9 @@ button[disabled]{opacity:.55}
 
 html[data-theme=light] .apps button{box-shadow:inset 0 0 0 1px #00000026}
 .lp{box-shadow:inset 0 0 0 .18rem var(--acc)}
+/* diagnóstico */
+.optBtn{height:2.3rem;padding:0 1rem;border-radius:.7rem;background:var(--key-hi);color:var(--text);font-size:.85rem;flex-shrink:0}
+.diagOut{background:var(--shell);color:var(--text);border-radius:.8rem;padding:.7rem;font:.7rem/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;max-height:46vh;overflow:auto;margin:.5rem 0;-webkit-user-select:text;user-select:text}
 /* aparência */
 .opt.col{flex-direction:column;align-items:stretch}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.25rem;background:var(--shell);border-radius:.8rem;padding:.2rem;margin-top:.45rem}
@@ -441,6 +444,12 @@ html.big .config .swap{height:2.3rem;font-size:.9rem}
       </div>
     </div>
 
+    <h3>Diagnóstico</h3>
+    <div class="opt">
+      <div class="optTx"><b>Diagnóstico da TV</b><span>Mostra a versão do Android e o que a TV permite. Só lê informações, não aperta teclas nem muda nada.</span></div>
+      <button class="optBtn" id="btnDiag">Rodar</button>
+    </div>
+
     <h3>Atalhos de apps</h3>
     <p class="hint" id="sheetTv"></p>
     <div id="slots"></div>
@@ -461,6 +470,19 @@ html.big .config .swap{height:2.3rem;font-size:.9rem}
     <p class="note" id="pickSt"></p>
     <ul id="pickList"></ul>
     <div class="sheet-actions"><button id="btnPickClose">Fechar</button></div>
+  </div>
+</div>
+
+<!-- ============ DIAGNÓSTICO ============ -->
+<div id="diagSheet" class="sheet over">
+  <div class="sheet-card">
+    <h2>Diagnóstico da TV</h2>
+    <p class="hint">Toque em Copiar e cole o texto na conversa com o Claude.</p>
+    <pre id="diagOut" class="diagOut"></pre>
+    <div class="sheet-actions">
+      <button id="btnDiagCopy">Copiar</button>
+      <button class="primary" id="btnDiagClose">Fechar</button>
+    </div>
   </div>
 </div>
 
@@ -501,7 +523,7 @@ html.big .config .swap{height:2.3rem;font-size:.9rem}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const homeEl=$('home'), remoteEl=$('remote'), sheetEl=$('sheet'), pickEl=$('pickSheet'), txtEl=$('txtSheet'), dlgEl=$('dlg');
+const homeEl=$('home'), remoteEl=$('remote'), sheetEl=$('sheet'), pickEl=$('pickSheet'), diagEl=$('diagSheet'), txtEl=$('txtSheet'), dlgEl=$('dlg');
 const ipIn=$('tvIp'), btnConn=$('btnConn');
 const hasNative=()=>!!window.AppPhilco;
 
@@ -762,9 +784,10 @@ document.addEventListener('click',e=>{
   else if(act==='txt')openTxt();
 });
 function topOpen(){
-  return [pickEl,dlgEl,txtEl,sheetEl].find(x=>x.classList.contains('on'))||null;
+  return [diagEl,pickEl,dlgEl,txtEl,sheetEl].find(x=>x.classList.contains('on'))||null;
 }
 window.onBack=function(){
+  if(diagEl.classList.contains('on')){closeDiag();return true}
   if(pickEl.classList.contains('on')){closePicker();return true}
   if(dlgEl.classList.contains('on')){closeRename();return true}
   if(txtEl.classList.contains('on')){closeTxt();return true}
@@ -856,6 +879,30 @@ showTab(lsGet('tv_tab')==='media'?'media':'nums');
 function normText(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'')}
 const TXT_HINT='Abra um campo de texto na TV, como a busca do YouTube. Acentos são removidos.';
 function openTxt(){$('txtNote').textContent=TXT_HINT;txtEl.classList.add('on');setTimeout(()=>$('txtIn').focus(),60)}
+/* ---------------------------------------------------------------- diagnóstico */
+function closeDiag(){diagEl.classList.remove('on')}
+function openDiag(){
+  $('diagOut').textContent='Lendo informações da TV...';
+  $('btnDiagCopy').textContent='Copiar';
+  diagEl.classList.add('on');
+  if(!hasNative()||!curIp){$('diagOut').textContent='Conecte-se a uma TV primeiro (disponível só no app).';return}
+  window.AppPhilco.diagnostico(curIp);
+}
+window.onDiag=function(t){
+  $('diagOut').textContent='Controle_TV_Wi-Fi - diagnóstico\n'+String(t).trim();
+};
+function copyDiag(){
+  const t=$('diagOut').textContent;
+  try{
+    if(hasNative()&&window.AppPhilco.copiar)window.AppPhilco.copiar(t);
+    else if(navigator.clipboard)navigator.clipboard.writeText(t);
+    $('btnDiagCopy').textContent='Copiado!';
+  }catch(e){$('btnDiagCopy').textContent='Selecione o texto'}
+}
+$('btnDiag').addEventListener('click',openDiag);
+$('btnDiagCopy').addEventListener('click',copyDiag);
+$('btnDiagClose').addEventListener('click',closeDiag);
+diagEl.addEventListener('click',e=>{if(e.target===diagEl)closeDiag()});
 function closeTxt(){if(document.activeElement)document.activeElement.blur();txtEl.classList.remove('on');fit()}
 function sendText(withEnter){
   const raw=$('txtIn').value, t=normText(raw);
