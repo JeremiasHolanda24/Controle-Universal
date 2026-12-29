@@ -3,6 +3,8 @@ name: Gerar APK Controle_TV_Wi-Fi
 on:
   push:
     branches: [ main ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -22,8 +24,25 @@ jobs:
         with:
           gradle-version: '8.5'
 
+      - name: Preparar chave de assinatura
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/controle-tv.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/controle-tv.jks" >> "$GITHUB_ENV"
+            echo "Chave fixa encontrada."
+          else
+            echo "::warning::Segredo KEYSTORE_BASE64 ausente: o APK sai com chave aleatória e não atualiza por cima do anterior."
+          fi
+
       - name: Compilar APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Mostrar assinatura do APK
+        run: keytool -printcert -jarfile app/build/outputs/apk/debug/Controle_TV_Wi-Fi.apk | grep -E "Owner|SHA256"
 
       - name: Enviar APK para Download
         uses: actions/upload-artifact@v4
