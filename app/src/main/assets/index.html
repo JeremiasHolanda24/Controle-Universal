@@ -200,6 +200,10 @@ button[disabled]{opacity:.55}
 
 html[data-theme=light] .apps button{box-shadow:inset 0 0 0 1px #00000026}
 .lp{box-shadow:inset 0 0 0 .18rem var(--acc)}
+/* laboratório */
+.labBtn{display:block;width:100%;text-align:left;height:auto;padding:.7rem .9rem;margin-top:.45rem;border-radius:.9rem;background:var(--key);color:var(--text)}
+.labBtn b{display:block;font-size:.9rem}
+.labBtn span{display:block;font-size:.75rem;color:var(--dim);margin-top:.15rem;font-weight:500}
 /* diagnóstico */
 .optBtn{height:2.3rem;padding:0 1rem;border-radius:.7rem;background:var(--key-hi);color:var(--text);font-size:.85rem;flex-shrink:0}
 .diagOut{background:var(--shell);color:var(--text);border-radius:.8rem;padding:.7rem;font:.7rem/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;max-height:46vh;overflow:auto;margin:.5rem 0;-webkit-user-select:text;user-select:text}
@@ -449,6 +453,10 @@ html.big .config .swap{height:2.3rem;font-size:.9rem}
       <div class="optTx"><b>Diagnóstico da TV</b><span>Mostra a versão do Android e o que a TV permite. Só lê informações, não aperta teclas nem muda nada.</span></div>
       <button class="optBtn" id="btnDiag">Rodar</button>
     </div>
+    <div class="opt">
+      <div class="optTx"><b>Laboratório de toque longo</b><span>Testa formas diferentes de "segurar" o OK, para achar a que funciona na sua TV.</span></div>
+      <button class="optBtn" id="btnLab">Abrir</button>
+    </div>
 
     <h3>Atalhos de apps</h3>
     <p class="hint" id="sheetTv"></p>
@@ -470,6 +478,17 @@ html.big .config .swap{height:2.3rem;font-size:.9rem}
     <p class="note" id="pickSt"></p>
     <ul id="pickList"></ul>
     <div class="sheet-actions"><button id="btnPickClose">Fechar</button></div>
+  </div>
+</div>
+
+<!-- ============ LABORATÓRIO DE TOQUE LONGO ============ -->
+<div id="labSheet" class="sheet over">
+  <div class="sheet-card">
+    <h2>Laboratório de toque longo</h2>
+    <p class="hint">Na TV, abra o YouTube e deixe um vídeo selecionado na tela inicial. Toque em cada opção abaixo, uma de cada vez, e veja se o painel lateral abre. Depois me diga qual funcionou.</p>
+    <div id="labList"></div>
+    <p class="note" id="labSt"></p>
+    <div class="sheet-actions"><button class="primary" id="btnLabClose">Fechar</button></div>
   </div>
 </div>
 
@@ -523,7 +542,7 @@ html.big .config .swap{height:2.3rem;font-size:.9rem}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const homeEl=$('home'), remoteEl=$('remote'), sheetEl=$('sheet'), pickEl=$('pickSheet'), diagEl=$('diagSheet'), txtEl=$('txtSheet'), dlgEl=$('dlg');
+const homeEl=$('home'), remoteEl=$('remote'), sheetEl=$('sheet'), pickEl=$('pickSheet'), diagEl=$('diagSheet'), labEl=$('labSheet'), txtEl=$('txtSheet'), dlgEl=$('dlg');
 const ipIn=$('tvIp'), btnConn=$('btnConn');
 const hasNative=()=>!!window.AppPhilco;
 
@@ -784,9 +803,10 @@ document.addEventListener('click',e=>{
   else if(act==='txt')openTxt();
 });
 function topOpen(){
-  return [diagEl,pickEl,dlgEl,txtEl,sheetEl].find(x=>x.classList.contains('on'))||null;
+  return [labEl,diagEl,pickEl,dlgEl,txtEl,sheetEl].find(x=>x.classList.contains('on'))||null;
 }
 window.onBack=function(){
+  if(labEl.classList.contains('on')){closeLab();return true}
   if(diagEl.classList.contains('on')){closeDiag();return true}
   if(pickEl.classList.contains('on')){closePicker();return true}
   if(dlgEl.classList.contains('on')){closeRename();return true}
@@ -879,6 +899,34 @@ showTab(lsGet('tv_tab')==='media'?'media':'nums');
 function normText(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'')}
 const TXT_HINT='Abra um campo de texto na TV, como a busca do YouTube. Acentos são removidos.';
 function openTxt(){$('txtNote').textContent=TXT_HINT;txtEl.classList.add('on');setTimeout(()=>$('txtIn').focus(),60)}
+/* ---------------------------------------------------------------- laboratório de toque longo */
+const LAB=[
+ {t:'A. Longo no OK (como está hoje)',d:'input keyevent --longpress 23',c:'input keyevent --longpress 23'},
+ {t:'B. Longo no Enter',d:'input keyevent --longpress 66',c:'input keyevent --longpress 66'},
+ {t:'C. Longo no botão A do controle de jogo',d:'input keyevent --longpress 96',c:'input keyevent --longpress 96'},
+ {t:'D. Longo no Select do controle de jogo',d:'input keyevent --longpress 109',c:'input keyevent --longpress 109'},
+ {t:'E. Tecla Menu (toque curto)',d:'input keyevent 82',c:'input keyevent 82'},
+ {t:'F. Botão Y do controle de jogo (toque curto)',d:'input keyevent 100',c:'input keyevent 100'}
+];
+function closeLab(){labEl.classList.remove('on')}
+function openLab(){
+  $('labSt').textContent='';
+  $('labList').innerHTML=LAB.map((x,i)=>'<button class="labBtn" data-i="'+i+'"><b>'+x.t+'</b><span>'+x.d+'</span></button>').join('');
+  labEl.classList.add('on');
+}
+$('labList').addEventListener('click',e=>{
+  const b=e.target.closest('.labBtn');if(!b)return;
+  const x=LAB[+b.dataset.i];
+  if(!hasNative()||!curIp){$('labSt').textContent='Conecte-se a uma TV primeiro.';return}
+  if(navigator.vibrate)navigator.vibrate(12);
+  lastLabel='teste '+x.t.slice(0,1);
+  window.AppPhilco.enviar(curIp,x.c);
+  $('labSt').textContent='Enviado: '+x.t;
+});
+$('btnLab').addEventListener('click',openLab);
+$('btnLabClose').addEventListener('click',closeLab);
+labEl.addEventListener('click',e=>{if(e.target===labEl)closeLab()});
+
 /* ---------------------------------------------------------------- diagnóstico */
 function closeDiag(){diagEl.classList.remove('on')}
 function openDiag(){
