@@ -47,7 +47,7 @@ jobs:
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           APKSIGNER=$(find "$SDK/build-tools" -name apksigner -type f | sort -V | tail -1)
           echo "apksigner: $APKSIGNER"
-          "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/Controle_TV_Wi-Fi.apk 2>&1 | grep -E "Signer #1 certificate (DN|SHA-256)|ERROR|Exception" || true
+          "$APKSIGNER" verify --print-certs --verbose app/build/outputs/apk/debug/Controle_TV_Wi-Fi.apk 2>&1 | head -30 || true
 
       - name: Enviar APK para Download
         uses: actions/upload-artifact@v4
