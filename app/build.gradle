@@ -10,8 +10,30 @@ android {
         applicationId "com.controle.philco"
         minSdk 24
         targetSdk 34
-        versionCode 1
+        // cada build do GitHub tem um número maior, então o Android aceita como atualização
+        versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
         versionName "1.0"
+    }
+
+    // Chave fixa de assinatura: vem dos segredos do GitHub (o arquivo nunca fica no repositório).
+    // Sem os segredos, o build continua funcionando com a chave de depuração padrão.
+    def arquivoChave = System.getenv('KEYSTORE_FILE')
+    signingConfigs {
+        if (arquivoChave && file(arquivoChave).exists()) {
+            fixa {
+                storeFile file(arquivoChave)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'controle'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            if (signingConfigs.findByName('fixa') != null) {
+                signingConfig signingConfigs.fixa
+            }
+        }
     }
 
     // Nome do arquivo gerado: Controle_TV_Wi-Fi.apk
