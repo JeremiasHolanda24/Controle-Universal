@@ -250,6 +250,8 @@ html.big .config .swap{height:2.3rem;font-size:.9rem}
 .kbdRow{display:flex;gap:.5rem;margin-top:.5rem}
 .kbdRow button{flex:1;height:3.2rem;font-size:.9rem;gap:.4rem}
 .kbdRow .i{width:1.2rem;height:1.2rem}
+button.rkno{opacity:.28;pointer-events:none}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -581,16 +583,34 @@ const PRESETS=[
 const CUSTOM_STYLE={bg:'#2c2e38',fg:'#e8e9ee'};
 const PKG_RE=/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/;
 const DEFAULT_IDS=['netflix','youtube','globoplay','prime'];
-const preset=id=>PRESETS.find(p=>p.id===id);
-const defaults=()=>DEFAULT_IDS.map(id=>Object.assign({},preset(id)));
+/* Roku: o "pacote" é o número do canal ("12") ou "name:<nome>" (procura pelo nome entre os canais) */
+const ROKU_RE=/^(\d{1,12}|name:\S.{0,30})$/;
+const ROKU_PKG={netflix:'12',youtube:'837',globoplay:'name:globoplay',prime:'13',disney:'name:disney',max:'name:max',paramount:'name:paramount',apple:'name:apple tv',spotify:'name:spotify',pluto:'name:pluto',twitch:'name:twitch',plex:'name:plex',kodi:'name:kodi'};
+const ROKU_PRESETS=PRESETS.filter(p=>ROKU_PKG[p.id]).map(p=>Object.assign({},p,{pkg:ROKU_PKG[p.id]}));
+let curKind='adb';                  // tipo da TV conectada: 'adb' (Android/Google TV) ou 'roku'
+const presetsFor=k=>k==='roku'?ROKU_PRESETS:PRESETS;
+const pkgOk=(s,k)=>k==='roku'?ROKU_RE.test(s||''):PKG_RE.test(s||'');
+const preset=id=>presetsFor(curKind).find(p=>p.id===id);
+const defaultsFor=k=>DEFAULT_IDS.map(id=>Object.assign({},presetsFor(k).find(p=>p.id===id)));
+const defaults=()=>defaultsFor(curKind);
+// teclas que a Roku entende (códigos do Android que o app traduz); o resto fica apagado
+const ROKU_CODES=new Set(['3','4','19','20','21','22','23','66','24','25','164','26','126','127','89','90','67','165','84','166','167','178','62']);
+function paintKind(){
+  document.body.classList.toggle('roku',curKind==='roku');
+  document.querySelectorAll('[data-k]').forEach(b=>{
+    const c=MAP[b.dataset.k];
+    b.classList.toggle('rkno',curKind==='roku'&&c!==undefined&&!ROKU_CODES.has(c));
+  });
+}
 
 /* cada TV guarda os próprios atalhos; TVs sem atalhos próprios herdam os antigos (ou o padrão) */
-function validApps(a){return Array.isArray(a)&&a.length===4&&a.every(x=>x&&typeof x.label==='string'&&PKG_RE.test(x.pkg||''))}
+function validApps(a,k){return Array.isArray(a)&&a.length===4&&a.every(x=>x&&typeof x.label==='string'&&pkgOk(x.pkg,k))}
 function appsStore(){const o=jget('tv_apps_by_ip',{});return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}
-function loadAppsFor(ip){
-  const o=appsStore(); if(validApps(o[ip]))return o[ip];
-  const g=jget('tv_apps',null); if(validApps(g))return g;
-  return defaults();
+function loadAppsFor(ip,k){
+  k=k||'adb';
+  const o=appsStore(); if(validApps(o[ip],k))return o[ip];
+  const g=jget('tv_apps',null); if(k!=='roku'&&validApps(g,k))return g;
+  return defaultsFor(k);
 }
 function saveAppsFor(ip,a){const o=appsStore();o[ip]=a;lsSet('tv_apps_by_ip',JSON.stringify(o))}
 function dropAppsFor(ip){const o=appsStore();delete o[ip];lsSet('tv_apps_by_ip',JSON.stringify(o))}
@@ -611,7 +631,7 @@ function renderApps(){
 }
 // "APP:<pacote>": o Java abre o app e tenta alternativas se a primeira falhar
 function appCmdOf(a){
-  if(!a||!PKG_RE.test(a.pkg||''))return null;
+  if(!a||!pkgOk(a.pkg,curKind))return null;
   return 'APP:'+a.pkg;
 }
 
@@ -631,15 +651,16 @@ function guessLabel(pkg){
 const IP_RE=/^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
 function loadTvs(){
   const a=jget('tv_hist',[]);
-  return Array.isArray(a)?a.filter(x=>x&&typeof x.ip==='string'&&IP_RE.test(x.ip)).map(x=>({ip:x.ip,t:+x.t||0,name:typeof x.name==='string'?x.name:''})):[];
+  return Array.isArray(a)?a.filter(x=>x&&typeof x.ip==='string'&&IP_RE.test(x.ip)).map(x=>({ip:x.ip,t:+x.t||0,name:typeof x.name==='string'?x.name:'',kind:x.kind==='roku'?'roku':'adb'})):[];
 }
 function saveTvs(a){lsSet('tv_hist',JSON.stringify(a.slice(0,12)))}
 function tvName(ip){const x=loadTvs().find(t=>t.ip===ip);return x?x.name:''}
-function touchTv(ip){
+function tvKind(ip){const x=loadTvs().find(t=>t.ip===ip);return x?x.kind:'adb'}
+function touchTv(ip,kind,autoName){
   const a=loadTvs(),old=a.find(x=>x.ip===ip);
-  saveTvs([{ip:ip,t:Date.now(),name:old?old.name:''}].concat(a.filter(x=>x.ip!==ip)));
+  saveTvs([{ip:ip,t:Date.now(),name:old&&old.name?old.name:(autoName||''),kind:kind==='roku'?'roku':'adb'}].concat(a.filter(x=>x.ip!==ip)));
 }
-function renameTv(ip,name){saveTvs(loadTvs().map(x=>x.ip===ip?{ip:x.ip,t:x.t,name:name}:x))}
+function renameTv(ip,name){saveTvs(loadTvs().map(x=>x.ip===ip?{ip:x.ip,t:x.t,name:name,kind:x.kind}:x))}
 function delTv(ip){saveTvs(loadTvs().filter(x=>x.ip!==ip));dropAppsFor(ip);renderTvs()}
 const p2=n=>String(n).padStart(2,'0');
 function fmtDate(t){
@@ -724,12 +745,12 @@ function conectar(ip,auto){
   setStatus((auto?'Reconectando em ':'Conectando em ')+(tvName(ip)||ip)+'...');
   window.AppPhilco.conectar(ip);
 }
-window.onConn=function(ok,ip,msg){
+window.onConn=function(ok,ip,msg,kind,devName){
   if(ip!==pendingIp)return;            // resposta de uma tentativa cancelada ou antiga
   pendingIp=''; setBusy(false);
   if(ok){
-    curIp=ip; touchTv(ip);
-    apps=loadAppsFor(ip); renderApps();
+    curIp=ip; curKind=kind==='roku'?'roku':'adb'; touchTv(ip,curKind,curKind==='roku'?devName:'');
+    apps=loadAppsFor(ip,curKind); renderApps(); paintKind();
     updateIpTxt(); showScreen('remote'); setStatus('Conectado');
   }else{
     setStatus(msg||'Erro ao conectar');
@@ -752,13 +773,14 @@ function updateIpTxt(){
 let found=[], scanning=false, scanT=null;
 function renderFound(){
   const ul=$('found'); ul.textContent='';
-  found.forEach(ip=>{
+  found.forEach(f=>{
+    const ip=f.ip, nm=tvName(ip)||f.name;
     const li=document.createElement('li');
     const b=document.createElement('button'); b.className='hitem'; b.dataset.fip=ip;
     const tx=document.createElement('span'); tx.className='htx';
-    const n1=document.createElement('span'); n1.className='hname'; n1.textContent=tvName(ip)||ip;
+    const n1=document.createElement('span'); n1.className='hname'; n1.textContent=nm||ip;
     tx.appendChild(n1);
-    if(tvName(ip)){const s=document.createElement('span'); s.className='hsub'; s.textContent=ip; tx.appendChild(s)}
+    if(nm||f.kind==='roku'){const s=document.createElement('span'); s.className='hsub'; s.textContent=(f.kind==='roku'?'Roku · ':'')+ip; tx.appendChild(s)}
     const dt=document.createElement('span'); dt.className='hdate'; dt.textContent='Conectar';
     b.appendChild(tx); b.appendChild(dt); li.appendChild(b); ul.appendChild(li);
   });
@@ -776,12 +798,12 @@ $('btnScan').addEventListener('click',()=>{
   scanT=setTimeout(()=>{endScan();scanMsg('A busca demorou demais. Tente de novo.')},25000);
   window.AppPhilco.buscar();
 });
-window.onScan=function(ip){if(found.indexOf(ip)<0){found.push(ip);renderFound()}};
+window.onScan=function(ip,kind,name){if(!found.some(f=>f.ip===ip)){found.push({ip:ip,kind:kind,name:name||''});renderFound()}};
 window.onScanEnd=function(n,msg){
   endScan();
   if(msg){scanMsg(msg);return}
   scanMsg(n===0
-    ?'Nenhum aparelho com depuração ativa encontrado. Confira se a TV está ligada, na mesma rede Wi-Fi e com a depuração ativada.'
+    ?'Nenhuma TV encontrada. Confira se a TV está ligada e na mesma rede Wi-Fi. Android/Google TV: depuração por Wi-Fi ativada. Roku: Controle por aplicativos móveis ativado.'
     :(n===1?'1 aparelho encontrado. Toque nele para conectar.':n+' aparelhos encontrados. Toque na sua TV para conectar.'));
 };
 
@@ -1004,7 +1026,7 @@ let draft=[];
 let justCustom=-1;
 function optionsHtml(sel){
   let h='';
-  PRESETS.forEach(p=>{h+='<option value="'+p.id+'"'+(sel===p.id?' selected':'')+'>'+p.label+'</option>'});
+  presetsFor(curKind).forEach(p=>{h+='<option value="'+p.id+'"'+(sel===p.id?' selected':'')+'>'+p.label+'</option>'});
   h+='<option value="custom"'+(sel==='custom'?' selected':'')+'>Personalizado...</option>';
   return h;
 }
@@ -1019,10 +1041,11 @@ function renderSheet(){
       '<div class="custom'+(isCustom?' on':'')+'" id="cust'+i+'">'+
         '<button class="btnPick" data-pick="'+i+'" style="margin-top:.55rem">Escolher na lista de apps da TV</button>'+
         '<input data-l="'+i+'" placeholder="Nome no botão" maxlength="14" autocomplete="off">'+
-        '<input data-p="'+i+'" placeholder="Pacote, ex.: com.exemplo.app" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">'+
+        '<input data-p="'+i+'" placeholder="Pacote, ex.: com.exemplo.app" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"'+(curKind==='roku'?' hidden':'')+'>'+
         '<button class="btnTest" data-test="'+i+'">Testar na TV</button>'+
         '<div class="note" id="note'+i+'"></div>'+
-        '<details class="help"'+(i===justCustom?' open':'')+'>'+
+        (curKind==='roku'?'<p class="tip">Na Roku, toque em <b>Escolher na lista de apps da TV</b>: ela mostra os canais instalados. Depois toque em <b>Testar na TV</b> e em <b>Salvar</b>.</p>':'')+
+        '<details class="help"'+(i===justCustom?' open':'')+(curKind==='roku'?' hidden':'')+'>'+
           '<summary>Como descobrir o pacote do app</summary>'+
           '<ol>'+
             '<li>A forma mais fácil: toque em <b>Escolher na lista de apps da TV</b>, acima. Ele mostra o que está instalado na TV.</li>'+
@@ -1069,7 +1092,7 @@ $('slots').addEventListener('click',e=>{
   const i=+t.dataset.test, note=$('note'+i), err=$('err'+i);
   note.textContent=''; err.textContent='';
   const cmd=appCmdOf(draft[i]);
-  if(!cmd){err.textContent='Pacote inválido. Use letras, números e pontos, como com.exemplo.app';return}
+  if(!cmd){err.textContent=curKind==='roku'?'Escolha o canal na lista de apps da TV.':'Pacote inválido. Use letras, números e pontos, como com.exemplo.app';return}
   if(!hasNative()||!curIp){err.textContent='Conecte-se a uma TV antes de testar.';return}
   lastLabel=draft[i].label||'app'; testIdx=i;
   window.AppPhilco.enviar(curIp,cmd);
@@ -1094,7 +1117,7 @@ $('btnSave').addEventListener('click',()=>{
   draft.forEach((a,i)=>{
     const err=$('err'+i); err.textContent='';
     if(!a.label||!a.label.trim()){err.textContent='Informe um nome para o botão.';okAll=false}
-    else if(!PKG_RE.test(a.pkg||'')){err.textContent='Pacote inválido. Use letras, números e pontos, como com.exemplo.app';okAll=false}
+    else if(!pkgOk(a.pkg,curKind)){err.textContent=curKind==='roku'?'Escolha o canal na lista de apps da TV.':'Pacote inválido. Use letras, números e pontos, como com.exemplo.app';okAll=false}
   });
   if(!okAll){
     const first=document.querySelector('.slot .err:not(:empty)');
@@ -1120,7 +1143,8 @@ function openPicker(i){
 function closePicker(){if(document.activeElement)document.activeElement.blur();pickEl.classList.remove('on');fit()}
 window.onApps=function(list){
   if(!pickEl.classList.contains('on'))return;
-  pickAll=(list||[]).filter(p=>PKG_RE.test(p)).map(p=>({pkg:p,label:guessLabel(p)}))
+  pickAll=(list||[]).map(p=>typeof p==='object'&&p?{pkg:String(p.p),label:String(p.n||p.p).slice(0,14)}:{pkg:p,label:guessLabel(p)})
+    .filter(x=>pkgOk(x.pkg,curKind))
     .sort((a,b)=>a.label.localeCompare(b.label)||a.pkg.localeCompare(b.pkg));
   renderPick();
 };
@@ -1142,8 +1166,8 @@ function renderPick(){
 $('pickSearch').addEventListener('input',renderPick);
 $('pickList').addEventListener('click',e=>{
   const b=e.target.closest('[data-pk]'); if(!b||pickIdx<0)return;
-  const pkg=b.dataset.pk, known=PRESETS.find(p=>p.pkg===pkg);
-  draft[pickIdx]=known?Object.assign({},known,{id:known.id}):{id:'custom',label:guessLabel(pkg),pkg:pkg,bg:CUSTOM_STYLE.bg,fg:CUSTOM_STYLE.fg};
+  const pkg=b.dataset.pk, known=presetsFor(curKind).find(p=>p.pkg===pkg);
+  draft[pickIdx]=known?Object.assign({},known,{id:known.id}):{id:'custom',label:(curKind==='roku'?(pickAll.find(x=>x.pkg===pkg)||{}).label:guessLabel(pkg))||guessLabel(pkg),pkg:pkg,bg:CUSTOM_STYLE.bg,fg:CUSTOM_STYLE.fg};
   const keep=pickIdx; closePicker(); justCustom=-1; renderSheet();
   const n=$('note'+keep); if(n){n.style.color='var(--dim)';n.textContent='App escolhido. Toque em Testar na TV e depois em Salvar.'}
 });

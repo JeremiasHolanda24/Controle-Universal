@@ -13,17 +13,24 @@ import android.webkit.WebView;
 import dadb.AdbKeyPair;
 import dadb.Dadb;
 import java.io.File;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.Inet4Address;
 import java.net.InetAddress;
+import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
 import java.net.InterfaceAddress;
 import java.net.NetworkInterface;
 import java.net.Socket;
+import java.net.URL;
+import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ExecutorCompletionService;
@@ -50,6 +57,9 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
 
     private static final int PORTA = 5555;
+    private static final int PORTA_ROKU = 8060;   // Roku: protocolo ECP (HTTP, sem pareamento)
+    private static final int TIMEOUT_ROKU_MS = 1500;
+    private static final int SEGURAR_ROKU_MS = 800;
     private static final int TIMEOUT_REDE_MS = 2500;
     private static final int TIMEOUT_BUSCA_MS = 600;
     private static final int MAX_JUNTAR = 24;
@@ -95,6 +105,10 @@ public class MainActivity extends Activity {
     static final String MSG_NAO_ACHEI =
         "Erro: não achei a TV nesse IP. Confira se o IP está certo, se o celular está na "
         + "mesma rede Wi-Fi e se a TV está ligada (não em standby).";
+    static final String MSG_ROKU_LIMITADO =
+        "Erro: a Roku recusou o comando. Na Roku, vá em Configurações > Sistema > Configurações "
+        + "avançadas do sistema > Controle por aplicativos móveis e escolha \"Ativado\" "
+        + "(ou \"Permissivo\").";
     static final String MSG_NAO_AUTORIZOU =
         "Erro: a TV não autorizou este celular. Olhe a tela da TV, toque em Permitir "
         + "(marque \"Sempre permitir\") e tente de novo.";
@@ -128,6 +142,7 @@ public class MainActivity extends Activity {
     // Só a thread "worker" mexe nestes dois campos.
     private Dadb dadb = null;
     private String ipAtual = "";
+    private final Set<String> rokus = new HashSet<>();   // IPs que são Roku (conectar() descobre)
 
     // Teclas de volume do celular -> TV (ligado pela página enquanto o controle está aberto).
     private volatile boolean volumeTv = false;
@@ -246,7 +261,8 @@ public class MainActivity extends Activity {
     /** Junta teclas consecutivas já na fila num único comando (um só processo "input" na TV). */
     private String juntarTeclas(Tarefa primeira) {
         // "--longpress" vale para todas as teclas do mesmo comando: nunca junta com outras
-        if (!primeira.cmd.startsWith(TECLA) || primeira.cmd.contains("--")) {
+        if (!primeira.cmd.startsWith(TECLA) || primeira.cmd.contains("--")
+                || rokus.contains(primeira.ip)) {
             return primeira.cmd;
         }
         StringBuilder sb = new StringBuilder(primeira.cmd);
@@ -284,9 +300,17 @@ public class MainActivity extends Activity {
     // ----------------------------------------------------------------- adb
 
     private void conectarETestar(String ip) throws Exception {
+        rokus.remove(ip);
+        String nome = rokuNome(ip);
+        if (nome != null) {
+            rokus.add(ip);
+            js("window.onConn&&window.onConn(true," + JSONObject.quote(ip) + ",'','roku',"
+                + JSONObject.quote(nome) + ")");
+            return;
+        }
         garantirConexao(ip);
         dadb.shell("echo 1");
-        js("window.onConn&&window.onConn(true," + JSONObject.quote(ip) + ",'')");
+        js("window.onConn&&window.onConn(true," + JSONObject.quote(ip) + ",'','adb','')");
     }
 
     /** Devolve null se deu certo, ou a mensagem de erro (só para abrir apps). */
@@ -303,6 +327,9 @@ public class MainActivity extends Activity {
     }
 
     private String executar(String ip, String comando) throws Exception {
+        if (rokus.contains(ip)) {
+            return executarRoku(ip, comando);
+        }
         garantirConexao(ip);
         if (comando.startsWith(APP)) {
             return abrirApp(comando.substring(APP.length()));
@@ -404,6 +431,11 @@ public class MainActivity extends Activity {
 
     private void diagnosticar(String ip) throws Exception {
         String texto;
+        if (rokus.contains(ip)) {
+            texto = "== Roku (ECP) ==\n" + rokuHttp(ip, "GET", "/query/device-info", TIMEOUT_ROKU_MS);
+            js("window.onDiag&&window.onDiag(" + JSONObject.quote(texto) + ")");
+            return;
+        }
         try {
             garantirConexao(ip);
             texto = dadb.shell(ROTEIRO_DIAGNOSTICO).getAllOutput();
@@ -420,6 +452,14 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------- apps da TV
 
     private void listarApps(String ip) throws Exception {
+        if (rokus.contains(ip)) {
+            JSONArray lista = new JSONArray();
+            for (String[] a : appsDaRoku(ip)) {
+                lista.put(new JSONObject().put("p", a[0]).put("n", a[1]));
+            }
+            js("window.onApps&&window.onApps(" + lista.toString() + ")");
+            return;
+        }
         List<String> pacotes;
         try {
             garantirConexao(ip);
@@ -462,6 +502,197 @@ public class MainActivity extends Activity {
                 destino.add(m.group(1));
             }
         }
+    }
+
+    // ------------------------------------------------------------ Roku
+
+    /** HTTP simples na porta 8060 da Roku. Devolve o corpo; 403 = "Controle por aplicativos móveis" limitado. */
+    private static String rokuHttp(String ip, String metodo, String caminho, int timeoutMs) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL("http://" + ip + ":" + PORTA_ROKU + caminho).openConnection();
+        try {
+            c.setConnectTimeout(timeoutMs);
+            c.setReadTimeout(timeoutMs);
+            c.setRequestMethod(metodo);
+            if ("POST".equals(metodo)) {
+                c.setDoOutput(true);
+                c.setFixedLengthStreamingMode(0);
+                c.getOutputStream().close();
+            }
+            int codigo = c.getResponseCode();
+            if (codigo == 403) {
+                throw new TvInacessivelException(MSG_ROKU_LIMITADO);
+            }
+            if (codigo < 200 || codigo >= 300) {
+                throw new IOException("Roku respondeu " + codigo);
+            }
+            try (InputStream in = c.getInputStream()) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[2048];
+                int n;
+                while ((n = in.read(buf)) > 0 && out.size() < 262144) {
+                    out.write(buf, 0, n);
+                }
+                return out.toString("UTF-8");
+            }
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    /** Nome da Roku se o IP responde ao protocolo dela; null se não for uma Roku. */
+    private static String rokuNome(String ip) throws TvInacessivelException {
+        String corpo;
+        try {
+            corpo = rokuHttp(ip, "GET", "/query/device-info", TIMEOUT_ROKU_MS);
+        } catch (TvInacessivelException e) {
+            throw e;
+        } catch (Exception e) {
+            return null;
+        }
+        if (!corpo.contains("<device-info")) {
+            return null;
+        }
+        for (String tag : new String[] {"user-device-name", "friendly-device-name", "model-name"}) {
+            String v = xmlTag(corpo, tag);
+            if (!v.isEmpty()) {
+                return v;
+            }
+        }
+        return "Roku";
+    }
+
+    private static String xmlTag(String xml, String tag) {
+        Matcher m = Pattern.compile("<" + tag + ">([^<]*)</" + tag + ">").matcher(xml);
+        return m.find() ? desescapar(m.group(1)).trim() : "";
+    }
+
+    private static String desescapar(String t) {
+        return t.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
+            .replace("&apos;", "'").replace("&amp;", "&");
+    }
+
+    /** Apps instalados na Roku: pares {id, nome}. Só os de id numérico (canais). */
+    static List<String[]> parseAppsRoku(String xml) {
+        List<String[]> out = new ArrayList<>();
+        Matcher m = Pattern.compile("<app\\s[^>]*?id=\"(\\d+)\"[^>]*>([^<]*)</app>").matcher(xml);
+        while (m.find()) {
+            out.add(new String[] {m.group(1), desescapar(m.group(2)).trim()});
+        }
+        return out;
+    }
+
+    private List<String[]> appsDaRoku(String ip) throws Exception {
+        return parseAppsRoku(rokuHttp(ip, "GET", "/query/apps", 3000));
+    }
+
+    /** Tecla do Android (como o JS manda) -> tecla da Roku; null se a Roku não tem equivalente. */
+    static String teclaRoku(int codigo) {
+        switch (codigo) {
+            case 3: return "Home";
+            case 4: return "Back";
+            case 19: return "Up";
+            case 20: return "Down";
+            case 21: return "Left";
+            case 22: return "Right";
+            case 23: case 66: return "Select";
+            case 24: return "VolumeUp";
+            case 25: return "VolumeDown";
+            case 164: return "VolumeMute";
+            case 26: return "Power";
+            case 85: case 126: case 127: return "Play";
+            case 89: return "Rev";
+            case 90: return "Fwd";
+            case 67: return "Backspace";
+            case 62: return "Lit_%20";   // espaço
+            case 82: case 165: return "Info";
+            case 84: return "Search";
+            case 166: return "ChannelUp";
+            case 167: return "ChannelDown";
+            case 178: return "InputTuner";
+            default: return null;
+        }
+    }
+
+    /** Traduz o comando do app (mesmo formato do ADB) para o protocolo da Roku. */
+    private String executarRoku(String ip, String comando) throws Exception {
+        if (comando.startsWith(APP)) {
+            return abrirAppRoku(ip, comando.substring(APP.length()).trim());
+        }
+        if (comando.startsWith(TEXTO)) {
+            String t = comando.substring(TEXTO.length());
+            int n = 0;
+            for (int i = 0; i < t.length() && n < MAX_TEXTO; n++) {
+                int cp = t.codePointAt(i);
+                i += Character.charCount(cp);
+                if (cp < 32) {
+                    continue;
+                }
+                String c = URLEncoder.encode(new String(Character.toChars(cp)), "UTF-8").replace("+", "%20");
+                rokuHttp(ip, "POST", "/keypress/Lit_" + c, TIMEOUT_ROKU_MS);
+            }
+            return null;
+        }
+        if (!comando.startsWith(TECLA)) {
+            return null;
+        }
+        boolean segurar = false;
+        for (String tok : comando.substring(TECLA.length()).trim().split("\\s+")) {
+            if (tok.equals("--longpress")) {
+                segurar = true;
+                continue;
+            }
+            int codigo;
+            try {
+                codigo = Integer.parseInt(tok);
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            String tecla = teclaRoku(codigo);
+            if (tecla == null) {
+                continue;   // sem equivalente na Roku (números, EXIT...): ignora
+            }
+            if (segurar) {
+                rokuHttp(ip, "POST", "/keydown/" + tecla, TIMEOUT_ROKU_MS);
+                try {
+                    Thread.sleep(SEGURAR_ROKU_MS);
+                } finally {
+                    rokuHttp(ip, "POST", "/keyup/" + tecla, TIMEOUT_ROKU_MS);
+                }
+            } else {
+                rokuHttp(ip, "POST", "/keypress/" + tecla, TIMEOUT_ROKU_MS);
+            }
+        }
+        return null;
+    }
+
+    /** "12" = id do canal; "name:globoplay" = procura pelo nome entre os canais instalados. */
+    private String abrirAppRoku(String ip, String alvo) throws Exception {
+        String id = alvo;
+        if (alvo.startsWith("name:")) {
+            String nome = alvo.substring(5).trim().toLowerCase(Locale.ROOT);
+            id = null;
+            for (String[] a : appsDaRoku(ip)) {
+                if (!nome.isEmpty() && a[1].toLowerCase(Locale.ROOT).contains(nome)) {
+                    id = a[0];
+                    break;
+                }
+            }
+            if (id == null) {
+                return "Não achei um canal com o nome \"" + alvo.substring(5).trim() + "\" na Roku. "
+                    + "Escolha o canal na lista da TV (Configurações do atalho).";
+            }
+        }
+        if (!id.matches("\\d{1,12}")) {
+            return "Canal inválido: " + alvo;
+        }
+        try {
+            rokuHttp(ip, "POST", "/launch/" + id, TIMEOUT_ROKU_MS);
+        } catch (TvInacessivelException e) {
+            throw e;
+        } catch (IOException e) {
+            return "A Roku não abriu o canal " + id + ". Ele está instalado nessa TV?";
+        }
+        return null;
     }
 
     // ------------------------------------------------------- conexão
@@ -516,7 +747,7 @@ public class MainActivity extends Activity {
 
     // --------------------------------------------------- busca de TVs
 
-    /** Procura, na rede Wi-Fi do celular (até uma /24), aparelhos com a porta do ADB aberta. */
+    /** Procura, na rede Wi-Fi do celular (até uma /24), TVs com ADB aberto ou Roku. */
     private void buscarTvs() {
         if (!buscando.compareAndSet(false, true)) {
             return;
@@ -531,15 +762,16 @@ public class MainActivity extends Activity {
                     return;
                 }
                 pool = Executors.newFixedThreadPool(48);
-                ExecutorCompletionService<String> cs = new ExecutorCompletionService<>(pool);
+                ExecutorCompletionService<String[]> cs = new ExecutorCompletionService<>(pool);
                 for (final String ip : alvos) {
-                    cs.submit(() -> alcancavel(ip, TIMEOUT_BUSCA_MS) ? ip : "");
+                    cs.submit(() -> classificar(ip));
                 }
                 for (int i = 0; i < alvos.size(); i++) {
-                    String ip = cs.take().get();
-                    if (!ip.isEmpty()) {
+                    String[] r = cs.take().get();
+                    if (r != null) {
                         achadas++;
-                        js("window.onScan&&window.onScan(" + JSONObject.quote(ip) + ")");
+                        js("window.onScan&&window.onScan(" + JSONObject.quote(r[0]) + ","
+                            + JSONObject.quote(r[1]) + "," + JSONObject.quote(r[2]) + ")");
                     }
                 }
                 fimBusca(achadas, "");
@@ -555,6 +787,24 @@ public class MainActivity extends Activity {
         }, "tv-busca");
         t.setDaemon(true);
         t.start();
+    }
+
+    /** {ip, tipo, nome} se for TV Android (ADB) ou Roku; null se não for nenhuma das duas. */
+    private static String[] classificar(String ip) {
+        if (alcancavel(ip, TIMEOUT_BUSCA_MS)) {
+            return new String[] {ip, "adb", ""};
+        }
+        try (Socket s = new Socket()) {
+            s.connect(new InetSocketAddress(ip, PORTA_ROKU), TIMEOUT_BUSCA_MS);
+        } catch (IOException | IllegalArgumentException e) {
+            return null;
+        }
+        try {
+            String nome = rokuNome(ip);
+            return nome == null ? null : new String[] {ip, "roku", nome};
+        } catch (TvInacessivelException e) {
+            return new String[] {ip, "roku", "Roku"};   // é Roku, só está no modo limitado
+        }
     }
 
     private void fimBusca(int n, String msg) {
